@@ -1,1 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HK TV INDEX · 香港電視節目話題榜</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #13161e;
+      --surface-2: #1a1e28;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f3f5f8;
+      --muted: #8f98a8;
+      --accent: #38bdf8;
+      --tvb: #2eb872;
+      --viu: #2d9cdb;
+      --hoy: #9a9fa8;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 48px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.14); color: #7dd3fc; font-family: ui-monospace, monospace; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; }
+    h1 { margin: 6px 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { margin: 0; font-size: 13px; color: var(--muted); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, select, input, textarea { font-family: inherit; color: var(--text); }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-primary { background: #f3f5f8; color: #0b0d12; border-color: #f3f5f8; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
+    .tab {
+      background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--muted);
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; padding: 12px 16px; }
+    .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+    .seg button { background: transparent; border: none; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .seg button.active { background: #f3f5f8; color: #0b0d12; }
+    .grid-studio { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+    @media (min-width: 960px) { .grid-studio { grid-template-columns: 420px 1fr; } }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .field input[type="text"], .field select, textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; font-size: 13px; color: var(--text); outline: none;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .canvas-box { max-width: 470px; width: 100%; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+    canvas { width: 100%; height: auto; display: block; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 12px; color: var(--muted); padding: 10px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: rgba(255,255,255,0.025); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; }
+    .tier-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .tier-btn.active { background: #f3f5f8; color: #0b0d12; border-color: #f3f5f8; }
+    .num-in { width: 64px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font-size: 12px; text-align: center; }
+    .caption-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 900px) { .caption-grid { grid-template-columns: 1fr 1fr; } }
+    textarea { min-height: 360px; line-height: 1.65; resize: vertical; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #f3f5f8; color: #0b0d12;
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,0.45); z-index: 99;
+    }
+    .check-row { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-val { font-size: 18px; font-weight: 800; margin: 4px 0 2px; }
+    .share-bar { height: 10px; border-radius: 99px; overflow: hidden; display: flex; background: var(--surface-2); margin: 8px 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Header -->
+    <header class="card header">
+      <div>
+        <div class="badge"><span class="status-dot"></span><span id="data-status">載入最新公開數據中…</span></div>
+        <h1>HK TV INDEX · 香港電視節目話題週榜（STYLE D 定稿版）</h1>
+        <p class="sub">嚴守三台公平公開數據原則（不含單台收視）｜🟢 TVB 綠 · 🔵 ViuTV 藍 · ⚪ HOY TV 灰</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="exportCSV()">匯出 CSV</button>
+        <button class="btn btn-primary" onclick="downloadAll3Slides()">⬇️ 一鍵下載全套 3 張圖卡</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs">
+      <button id="tab-card" class="tab active" onclick="switchTab('card')">1. STYLE D 圖卡工作室（1080×1350）</button>
+      <button id="tab-data" class="tab" onclick="switchTab('data')">2. 數據表 &amp; 每週 3 分鐘 Threads 填入</button>
+      <button id="tab-caption" class="tab" onclick="switchTab('caption')">3. 一鍵生成 Threads / IG 貼文文案</button>
+    </nav>
+
+    <!-- Shared Filter Bar -->
+    <section class="card toolbar">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <div class="seg">
+          <button id="cat-all" class="active" onclick="setFilter('category','all')">全部</button>
+          <button id="cat-劇集" onclick="setFilter('category','劇集')">劇集</button>
+          <button id="cat-綜藝資訊" onclick="setFilter('category','綜藝資訊')">綜藝資訊</button>
+        </div>
+        <div class="seg">
+          <button id="tone-refined" class="active" onclick="setTone('refined')">高級低飽和</button>
+          <button id="tone-vivid" onclick="setTone('vivid')">鮮明電視色</button>
+          <button id="tone-muted" onclick="setTone('muted')">冷調莫蘭迪</button>
+        </div>
+        <label class="check-row"><input type="checkbox" id="exclude-long" onchange="renderAll()" />排除長青節目</label>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <div class="seg">
+          <button id="mode-auto" onclick="setMode('auto')">四維全自動</button>
+          <button id="mode-hybrid" class="active" onclick="setMode('hybrid')">五維（＋Threads）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: STYLE D CARD STUDIO -->
+    <main id="panel-card" class="grid-studio">
+      <div class="card">
+        <h2 style="margin:0 0 6px;font-size:16px;">STYLE D · 頒獎台分層圖卡設定</h2>
+        <p class="sub" style="margin-bottom:14px;">每週一組 3 張 1080×1350 (4:5) 直式圖卡，適合 Threads 與 IG 滑動貼文。</p>
+
+        <div class="field">
+          <label>選擇滑動圖卡頁數</label>
+          <select id="card-layout" onchange="drawCard()">
+            <option value="top10">第 1 張：TOP 3 焦點大卡 ＋ 第 4–10 名精簡列（封面）</option>
+            <option value="split">第 2 張：劇集 TOP 5 vs 綜藝資訊 TOP 5</option>
+            <option value="share">第 3 張：三台公開話題佔比 ＋ 本週三大數據亮點</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>主標題</label>
+            <input id="card-title" type="text" value="香港電視節目話題週榜" oninput="drawCard()" />
+          </div>
+          <div class="field">
+            <label>帳號 Handle</label>
+            <input id="card-handle" type="text" value="@hktvindex" oninput="drawCard()" class="mono" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>期數標頭</label>
+            <input id="card-issue" type="text" value="HK TV INDEX · 2026 W49" oninput="drawCard()" class="mono" />
+          </div>
+          <div class="field">
+            <label>統計區間</label>
+            <input id="card-range" type="text" value="2026.11.30 – 12.06" oninput="drawCard()" class="mono" />
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin:12px 0 16px;">
+          <label class="check-row"><input type="checkbox" id="show-trend" checked onchange="drawCard()" />顯示較上週升降箭嘴（▲ / ▼ / NEW）</label>
+          <label class="check-row"><input type="checkbox" id="minimal-mode" onchange="drawCard()" />極簡視覺模式（隱藏單列數據副字）</label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" style="flex:1;" onclick="downloadCurrentSlide()">⬇️ 下載當前這張 PNG</button>
+          <button class="btn" onclick="switchTab('caption')">複製文案 →</button>
+        </div>
+      </div>
+
+      <div class="card" style="text-align:center;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:10px;">
+          <span>STYLE D 即時高解析預覽（1080 × 1350 px）</span>
+          <span id="preview-meta" class="mono">TOP 10 封面</span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="rank-canvas" width="1080" height="1350"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: DATA & 3-MINUTE THREADS EDITOR -->
+    <main id="panel-data" class="hidden">
+      <section class="kpi-grid">
+        <div class="card"><div class="sub">🏆 本週榜首</div><div id="kpi-1" class="kpi-val">—</div><div id="kpi-1-sub" class="sub">—</div></div>
+        <div class="card"><div class="sub">💬 連登 7 日最爆</div><div id="kpi-lihkg" class="kpi-val">—</div><div id="kpi-lihkg-sub" class="sub">—</div></div>
+        <div class="card"><div class="sub">▶️ YouTube 觀看王</div><div id="kpi-yt" class="kpi-val">—</div><div id="kpi-yt-sub" class="sub">—</div></div>
+        <div class="card">
+          <div class="sub">📺 三台話題聲量佔比</div>
+          <div id="share-bar" class="share-bar"></div>
+          <div id="share-legend" class="sub mono"></div>
+        </div>
+      </section>
+
+      <section class="card" style="overflow-x:auto;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0;font-size:15px;">五維排行榜（你在這裡填的 Threads 數據會自動存在本機瀏覽器）</h2>
+            <p class="sub">每週只需花 3 分鐘填入「Threads 最高讚數」並點選「1–5 洗版級」，系統即時重算總分並同步圖卡。</p>
+          </div>
+          <button class="btn" onclick="resetLocalEdits()">重設本機手動修改</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:68px;text-align:center;">排名</th>
+              <th>節目 / 電視台</th>
+              <th style="text-align:right;">綜合指數</th>
+              <th>自動四維（YT / 新聞 / 維基 / 連登）</th>
+              <th id="th-threads">Threads 雙指標（Likes + 1-5級）</th>
+              <th style="width:90px;">上週名次</th>
+            </tr>
+          </thead>
+          <tbody id="data-tbody"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- TAB 3: CAPTIONS -->
+    <main id="panel-caption" class="hidden caption-grid">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div><h2 style="margin:0;font-size:15px;">🧵 Threads 討論版文案</h2><p class="sub">精簡有反差感，引導香港網民留言</p></div>
+          <button class="btn btn-primary" onclick="copyText('threads-cap')">一鍵複製</button>
+        </div>
+        <textarea id="threads-cap"></textarea>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div><h2 style="margin:0;font-size:15px;">📸 Instagram 完整數據版文案</h2><p class="sub">Top 10 清單、三台佔比與公平透明聲明</p></div>
+          <button class="btn btn-primary" onclick="copyText('ig-cap')">一鍵複製</button>
+        </div>
+        <textarea id="ig-cap"></textarea>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const FALLBACK_PAYLOAD = {
+      iso_key: "2026-W49",
+      week_label: "2026年第49週",
+      date_range: "2026.11.30 – 12.06",
+      generated_at: "2026-12-08 09:00 HKT",
+      shows: [
+        { id:"scoop_tvb", title:"東張西望", station:"TVB", category:"綜藝資訊", is_long_running:true, timeslot:"一至日 19:30", prev_rank:2, wiki_zh_7d:2272, wiki_yue_7d:105, wiki_total_7d:2377, wiki_wow_pct:164.7, news_articles_7d:100, news_sources_7d:13, yt_videos_7d:20, yt_views_7d:1859636, lihkg_posts_7d:32, lihkg_replies_7d:4254, lihkg_votes_7d:3145, lihkg_1001:2, lihkg_live:true, threads_top_likes:2800, threads_tier:5, threads_tag:"全城熱話" },
+        { id:"bonus_leveling_viu", title:"輪盤遊戲", station:"ViuTV", category:"綜藝資訊", is_long_running:false, timeslot:"一至五 21:30", prev_rank:6, wiki_zh_7d:0, wiki_yue_7d:2348, wiki_total_7d:2348, wiki_wow_pct:-1.3, news_articles_7d:3, news_sources_7d:2, yt_videos_7d:19, yt_views_7d:78409, lihkg_posts_7d:5, lihkg_replies_7d:2702, lihkg_votes_7d:20, lihkg_1001:2, lihkg_live:true, threads_top_likes:1450, threads_tier:4, threads_tag:"連登雙爆Post" },
+        { id:"tung_wah_tvb", title:"歡樂滿東華2026", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"週六特備", prev_rank:null, wiki_zh_7d:3270, wiki_yue_7d:115, wiki_total_7d:3385, wiki_wow_pct:145.8, news_articles_7d:69, news_sources_7d:23, yt_videos_7d:20, yt_views_7d:545186, lihkg_posts_7d:1, lihkg_replies_7d:984, lihkg_votes_7d:34, lihkg_1001:0, lihkg_live:true, threads_top_likes:950, threads_tier:4, threads_tag:"週六特備" },
+        { id:"war_of_roses_tvb", title:"玫瑰戰爭", station:"TVB", category:"劇集", is_long_running:false, timeslot:"一至五 20:30", prev_rank:1, wiki_zh_7d:43078, wiki_yue_7d:49, wiki_total_7d:43127, wiki_wow_pct:-16.5, news_articles_7d:100, news_sources_7d:17, yt_videos_7d:19, yt_views_7d:271797, lihkg_posts_7d:2, lihkg_replies_7d:870, lihkg_votes_7d:17, lihkg_1001:0, lihkg_live:true, threads_top_likes:620, threads_tier:3, threads_tag:"結局倒數" },
+        { id:"goddess_match_tvb", title:"女神配對計劃2", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"週日 21:00", prev_rank:4, wiki_zh_7d:1535, wiki_yue_7d:322, wiki_total_7d:1857, wiki_wow_pct:7.6, news_articles_7d:100, news_sources_7d:24, yt_videos_7d:15, yt_views_7d:350496, lihkg_posts_7d:1, lihkg_replies_7d:187, lihkg_votes_7d:5, lihkg_1001:0, lihkg_live:true, threads_top_likes:480, threads_tier:3, threads_tag:"覆蓋24媒體" },
+        { id:"come_home_love_tvb", title:"愛·回家之三代同糖", station:"TVB", category:"劇集", is_long_running:true, timeslot:"一至五 20:00", prev_rank:5, wiki_zh_7d:5163, wiki_yue_7d:246, wiki_total_7d:5409, wiki_wow_pct:26.5, news_articles_7d:54, news_sources_7d:20, yt_videos_7d:17, yt_views_7d:277995, lihkg_posts_7d:1, lihkg_replies_7d:281, lihkg_votes_7d:9, lihkg_1001:0, lihkg_live:true, threads_top_likes:320, threads_tier:2, threads_tag:"舊角回歸" },
+        { id:"security_hoy", title:"你的保安李寶安", station:"HOY TV", category:"劇集", is_long_running:false, timeslot:"黃金時段", prev_rank:11, wiki_zh_7d:42, wiki_yue_7d:1, wiki_total_7d:43, wiki_wow_pct:null, news_articles_7d:7, news_sources_7d:5, yt_videos_7d:9, yt_views_7d:1276664, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:750, threads_tier:3, threads_tag:"YT破百萬" },
+        { id:"helen_to_tvb", title:"跟風旅行團", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"一至五 22:30", prev_rank:null, wiki_zh_7d:0, wiki_yue_7d:630, wiki_total_7d:630, wiki_wow_pct:-10.6, news_articles_7d:28, news_sources_7d:7, yt_videos_7d:19, yt_views_7d:419839, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:280, threads_tier:2, threads_tag:"首播熱話" },
+        { id:"undercover_tour_hoy", title:"臥底旅行團 6.0", station:"HOY TV", category:"綜藝資訊", is_long_running:false, timeslot:"週日 21:00", prev_rank:12, wiki_zh_7d:0, wiki_yue_7d:315, wiki_total_7d:315, wiki_wow_pct:null, news_articles_7d:0, news_sources_7d:0, yt_videos_7d:7, yt_views_7d:610441, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:1100, threads_tier:4, threads_tag:"網上口碑王" },
+        { id:"zhu_yu_tvb", title:"逐玉", station:"TVB", category:"劇集", is_long_running:false, timeslot:"一至五 21:30", prev_rank:7, wiki_zh_7d:34176, wiki_yue_7d:728, wiki_total_7d:34904, wiki_wow_pct:-2.2, news_articles_7d:27, news_sources_7d:16, yt_videos_7d:1, yt_views_7d:2926, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:180, threads_tier:2, threads_tag:"結局週" },
+        { id:"city_focus_hoy", title:"一線搜查", station:"HOY TV", category:"綜藝資訊", is_long_running:true, timeslot:"一至五 20:00", prev_rank:9, wiki_zh_7d:117, wiki_yue_7d:22, wiki_total_7d:139, wiki_wow_pct:0, news_articles_7d:6, news_sources_7d:5, yt_videos_7d:19, yt_views_7d:338893, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:220, threads_tier:2, threads_tag:"" },
+        { id:"late_night_foodie_viu", title:"收夜的美食家", station:"ViuTV", category:"綜藝資訊", is_long_running:false, timeslot:"一至五 22:30", prev_rank:10, wiki_zh_7d:0, wiki_yue_7d:880, wiki_total_7d:880, wiki_wow_pct:-33.9, news_articles_7d:3, news_sources_7d:2, yt_videos_7d:19, yt_views_7d:52242, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:410, threads_tier:3, threads_tag:"粵維基#2" },
+        { id:"talker_viu", title:"晚吹系列", station:"ViuTV", category:"綜藝資訊", is_long_running:true, timeslot:"一至五 23:00", prev_rank:14, wiki_zh_7d:309, wiki_yue_7d:8, wiki_total_7d:317, wiki_wow_pct:138.3, news_articles_7d:5, news_sources_7d:5, yt_videos_7d:15, yt_views_7d:35142, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:520, threads_tier:3, threads_tag:"維基+138%" },
+        { id:"chill_club_viu", title:"Chill Club", station:"ViuTV", category:"綜藝資訊", is_long_running:true, timeslot:"週日 21:30", prev_rank:13, wiki_zh_7d:314, wiki_yue_7d:110, wiki_total_7d:424, wiki_wow_pct:17.1, news_articles_7d:3, news_sources_7d:2, yt_videos_7d:5, yt_views_7d:72983, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:340, threads_tier:2, threads_tag:"" },
+        { id:"oh_no_missing_tvb", title:"弊傢伙！有嘢唔見咗！", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"週日 20:00", prev_rank:15, wiki_zh_7d:0, wiki_yue_7d:0, wiki_total_7d:0, wiki_wow_pct:null, news_articles_7d:6, news_sources_7d:5, yt_videos_7d:11, yt_views_7d:91613, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:90, threads_tier:1, threads_tag:"" },
+        { id:"loves_ambition_viu", title:"許我耀眼", station:"ViuTV", category:"劇集", is_long_running:false, timeslot:"一至五 20:00", prev_rank:16, wiki_zh_7d:210, wiki_yue_7d:0, wiki_total_7d:210, wiki_wow_pct:-20.8, news_articles_7d:1, news_sources_7d:1, yt_videos_7d:0, yt_views_7d:0, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_live:false, threads_top_likes:120, threads_tier:1, threads_tag:"" }
+      ]
+    };
+
+    const TONES = {
+      refined: {
+        "TVB":    { solid: "#2EB872", soft: "rgba(46,184,114,0.16)", text: "#5EE2A0", onSolid: "#062113" },
+        "ViuTV":  { solid: "#2D9CDB", soft: "rgba(45,156,219,0.18)", text: "#6CC6F5", onSolid: "#061E2E" },
+        "HOY TV": { solid: "#9A9FA8", soft: "rgba(154,159,168,0.18)", text: "#D0D4DC", onSolid: "#111318" }
+      },
+      vivid: {
+        "TVB":    { solid: "#16A34A", soft: "rgba(22,163,74,0.18)", text: "#4ADE80", onSolid: "#FFFFFF" },
+        "ViuTV":  { solid: "#0284C7", soft: "rgba(2,132,199,0.20)", text: "#38BDF8", onSolid: "#FFFFFF" },
+        "HOY TV": { solid: "#71717A", soft: "rgba(113,113,122,0.22)", text: "#D4D4D8", onSolid: "#FFFFFF" }
+      },
+      muted: {
+        "TVB":    { solid: "#4E9F76", soft: "rgba(78,159,118,0.18)", text: "#85CFA8", onSolid: "#0B1F15" },
+        "ViuTV":  { solid: "#4B89B8", soft: "rgba(75,137,184,0.18)", text: "#8CC2EA", onSolid: "#0B1B28" },
+        "HOY TV": { solid: "#8A8884", soft: "rgba(138,136,132,0.18)", text: "#C5C3BE", onSolid: "#141413" }
+      }
+    };
+
+    const FONT_SANS = "'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', -apple-system, sans-serif";
+    const FONT_MONO = "'SF Mono', ui-monospace, Menlo, monospace";
+
+    let payload = JSON.parse(JSON.stringify(FALLBACK_PAYLOAD));
+    let state = { tab: "card", category: "all", tone: "refined", mode: "hybrid" };
+
+    function storageKey() { return `hktvindex_edits_${payload.iso_key || "latest"}`; }
+
+    function applyLocalEdits() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey()) || "{}");
+        payload.shows.forEach(s => {
+          if (saved[s.id]) Object.assign(s, saved[s.id]);
+        });
+      } catch (_) {}
+    }
+
+    function saveLocalEdit(id, patch) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey()) || "{}");
+        saved[id] = { ...(saved[id] || {}), ...patch };
+        localStorage.setItem(storageKey(), JSON.stringify(saved));
+      } catch (_) {}
+    }
+
+    function resetLocalEdits() {
+      localStorage.removeItem(storageKey());
+      loadLatestData();
+      toast("已恢復為自動抓取的原始數據");
+    }
+
+    async function loadLatestData() {
+      try {
+        const res = await fetch("./data/latest.json?t=" + Date.now());
+        if (!res.ok) throw new Error("not hosted");
+        payload = await res.json();
+        document.getElementById("data-status").textContent = `已同步最新數據 · ${payload.week_label}（${payload.generated_at}）`;
+      } catch (_) {
+        payload = JSON.parse(JSON.stringify(FALLBACK_PAYLOAD));
+        document.getElementById("data-status").textContent = `預覽數據 · ${payload.week_label}（上載至 GitHub Pages 後自動同步）`;
+      }
+      document.getElementById("card-issue").value = `HK TV INDEX · ${payload.iso_key.replace("-", " ")}`;
+      document.getElementById("card-range").value = payload.date_range;
+      applyLocalEdits();
+      renderAll();
+    }
+
+    function logNorm(arr) {
+      const logs = arr.map(v => Math.log1p(Math.max(0, v)));
+      const lo = Math.min(...logs), hi = Math.max(...logs);
+      if (hi - lo < 1e-9) return arr.map(v => v > 0 ? 50 : 0);
+      return logs.map(x => Math.round(((x - lo) / (hi - lo)) * 1000) / 10);
+    }
+
+    function computeRanked() {
+      const shows = payload.shows;
+      const zhN = logNorm(shows.map(s => s.wiki_zh_7d || 0));
+      const yueN = logNorm(shows.map(s => s.wiki_yue_7d || 0));
+      const nvN = logNorm(shows.map(s => s.news_articles_7d || 0));
+      const nsN = logNorm(shows.map(s => s.news_sources_7d || 0));
+      const yvN = logNorm(shows.map(s => s.yt_views_7d || 0));
+      const ycN = logNorm(shows.map(s => s.yt_videos_7d || 0));
+      const lpN = logNorm(shows.map(s => s.lihkg_posts_7d || 0));
+      const lrN = logNorm(shows.map(s => s.lihkg_replies_7d || 0));
+      const lvN = logNorm(shows.map(s => s.lihkg_votes_7d || 0));
+      const thN = logNorm(shows.map(s => s.threads_top_likes || 0));
+
+      const exLong = document.getElementById("exclude-long").checked;
+      const isHybrid = state.mode === "hybrid";
+
+      return shows.map((s, i) => {
+        const score_wiki = Math.round((yueN[i] * 0.55 + zhN[i] * 0.45) * 10) / 10;
+        const score_news = Math.round((nvN[i] * 0.55 + nsN[i] * 0.45) * 10) / 10;
+        const score_yt = Math.round((yvN[i] * 0.75 + ycN[i] * 0.25) * 10) / 10;
+        const score_lihkg = Math.round((lrN[i] * 0.45 + lpN[i] * 0.35 + lvN[i] * 0.20) * 10) / 10;
+        const tierScore = s.threads_tier > 0 ? (s.threads_tier / 5) * 100 : 0;
+        const score_threads = (s.threads_top_likes > 0 || s.threads_tier > 0)
+          ? Math.round((thN[i] * 0.60 + tierScore * 0.40) * 10) / 10 : 0;
+
+        const total = isHybrid
+          ? Math.round((score_yt * 0.25 + score_news * 0.20 + score_wiki * 0.15 + score_lihkg * 0.20 + score_threads * 0.20) * 10) / 10
+          : Math.round((score_yt * 0.30 + score_news * 0.25 + score_wiki * 0.20 + score_lihkg * 0.25) * 10) / 10;
+
+        return { ...s, score_wiki, score_news, score_yt, score_lihkg, score_threads, total_score: total };
+      })
+      .filter(s => state.category === "all" || s.category === state.category)
+      .filter(s => !exLong || !s.is_long_running)
+      .sort((a, b) => b.total_score - a.total_score);
+    }
+
+    function fmtNum(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(2) + "M";
+      if (n >= 10000) return (n / 10000).toFixed(1) + "萬";
+      return Number(n || 0).toLocaleString();
+    }
+
+    function getDelta(curr, prev) {
+      if (prev === null || prev === undefined || prev === "") return { text: "NEW", col: "#fbbf24" };
+      const diff = Number(prev) - curr;
+      if (diff > 0) return { text: `▲${diff}`, col: "#4ade80" };
+      if (diff < 0) return { text: `▼${Math.abs(diff)}`, col: "#fb7185" };
+      return { text: "—", col: "#64748b" };
+    }
+
+    function shortMeta(s) {
+      const bits = [];
+      if (s.lihkg_1001 > 0) bits.push(`連登${s.lihkg_1001}爆Post`);
+      else if (s.lihkg_replies_7d >= 200) bits.push(`連登 ${s.lihkg_replies_7d}覆`);
+      if (s.yt_views_7d >= 100000) bits.push(`YT ${fmtNum(s.yt_views_7d)}`);
+      if (bits.length < 2 && s.wiki_yue_7d >= 800) bits.push(`粵維基 ${fmtNum(s.wiki_yue_7d)}`);
+      if (bits.length < 2 && s.news_articles_7d >= 20) bits.push(`新聞 ${s.news_articles_7d}篇`);
+      if (bits.length < 2 && s.threads_tag) bits.push(s.threads_tag);
+      return bits.slice(0, 2).join(" · ") || s.category;
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    function drawLegend(ctx, pal, rightX, y) {
+      let x = rightX;
+      ctx.font = `700 19px ${FONT_SANS}`;
+      ["HOY TV", "ViuTV", "TVB"].forEach(k => {
+        const w = ctx.measureText(k).width;
+        x -= w; ctx.fillStyle = "#CBD5E1"; ctx.fillText(k, x, y);
+        x -= 18; ctx.fillStyle = pal[k].solid;
+        ctx.beginPath(); ctx.arc(x + 3, y - 6, 6.5, 0, Math.PI * 2); ctx.fill();
+        x -= 24;
+      });
+    }
+
+    function drawCard(forcedLayout = null) {
+      const c = document.getElementById("rank-canvas"), ctx = c.getContext("2d");
+      const W = 1080, H = 1350, pal = TONES[state.tone];
+      const layout = forcedLayout || document.getElementById("card-layout").value;
+      const titleText = document.getElementById("card-title").value || "香港電視節目話題週榜";
+      const handleText = document.getElementById("card-handle").value || "@hktvindex";
+      const issueText = document.getElementById("card-issue").value || "HK TV INDEX · 2026 W49";
+      const rangeText = document.getElementById("card-range").value || "2026.11.30 – 12.06";
+      const showTrend = document.getElementById("show-trend").checked;
+      const minimal = document.getElementById("minimal-mode").checked;
+      const ranked = computeRanked();
+
+      const metaNames = { top10: "第 1 張 · STYLE D 封面", split: "第 2 張 · 劇集 vs 綜藝", share: "第 3 張 · 三台佔比與亮點" };
+      document.getElementById("preview-meta").textContent = metaNames[layout] || "";
+
+      // STYLE D Matte Dark Obsidian Background
+      ctx.fillStyle = "#0F1115";
+      ctx.fillRect(0, 0, W, H);
+
+      // Header Masthead
+      ctx.fillStyle = "#F8FAFC";
+      ctx.fillRect(64, 48, 48, 6);
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = `700 19px ${FONT_MONO}`;
+      ctx.fillText(`${issueText}  (${rangeText})`, 128, 58);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `900 54px ${FONT_SANS}`;
+      ctx.fillText(titleText, 64, 134);
+      drawLegend(ctx, pal, W - 64, 126);
+
+      if (layout === "top10") {
+        ctx.fillStyle = "#94A3B8";
+        ctx.font = `700 18px ${FONT_MONO}`;
+        ctx.fillText("TOP 03  ·  本週三甲焦點", 64, 184);
+
+        // #1 Hero Wide Card
+        if (ranked[0]) {
+          const s1 = ranked[0], st1 = pal[s1.station] || pal["TVB"], d1 = getDelta(1, s1.prev_rank);
+          ctx.fillStyle = "#171A21"; ctx.strokeStyle = st1.solid; ctx.lineWidth = 2.5;
+          rr(ctx, 64, 202, W - 128, 176, 20); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = st1.soft;
+          rr(ctx, 64, 202, 148, 176, 20); ctx.fill();
+          ctx.fillStyle = st1.text; ctx.font = `900 68px ${FONT_MONO}`; ctx.textAlign = "center";
+          ctx.fillText("01", 138, showTrend ? 302 : 316);
+          if (showTrend) { ctx.fillStyle = d1.col; ctx.font = `700 20px ${FONT_MONO}`; ctx.fillText(d1.text, 138, 344); }
+          ctx.textAlign = "left";
+
+          ctx.fillStyle = st1.solid; rr(ctx, 240, 228, 92, 32, 6); ctx.fill();
+          ctx.fillStyle = st1.onSolid; ctx.font = `800 18px ${FONT_SANS}`; ctx.textAlign = "center";
+          ctx.fillText(s1.station, 286, 250); ctx.textAlign = "left";
+
+          ctx.fillStyle = "#FFFFFF"; ctx.font = `900 44px ${FONT_SANS}`;
+          ctx.fillText(s1.title.slice(0, 11), 240, 308);
+          if (!minimal) {
+            ctx.fillStyle = "#94A3B8"; ctx.font = `500 21px ${FONT_SANS}`;
+            ctx.fillText(`${s1.category}  ·  ${shortMeta(s1)}`, 240, 350);
+          }
+          ctx.fillStyle = "#FFFFFF"; ctx.font = `900 58px ${FONT_MONO}`; ctx.textAlign = "right";
+          ctx.fillText(s1.total_score.toFixed(1), W - 96, 314); ctx.textAlign = "left";
+        }
+
+        // #2 and #3 Side-by-side Podium Cards
+        [ranked[1], ranked[2]].forEach((s, idx) => {
+          if (!s) return;
+          const bx = 64 + idx * 488, by = 398, bw = 464, bh = 210;
+          const st = pal[s.station] || pal["TVB"], d = getDelta(idx + 2, s.prev_rank);
+          ctx.fillStyle = "#171A21"; ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 1.5;
+          rr(ctx, bx, by, bw, bh, 18); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = st.solid; rr(ctx, bx, by, bw, 8, 4); ctx.fill();
+          ctx.fillStyle = st.text; ctx.font = `900 36px ${FONT_MONO}`;
+          ctx.fillText(`0${idx + 2}`, bx + 24, by + 58);
+          if (showTrend) { ctx.fillStyle = d.col; ctx.font = `700 18px ${FONT_MONO}`; ctx.fillText(d.text, bx + 84, by + 54); }
+
+          ctx.fillStyle = st.soft; rr(ctx, bx + bw - 116, by + 28, 92, 30, 6); ctx.fill();
+          ctx.fillStyle = st.text; ctx.font = `800 17px ${FONT_SANS}`; ctx.textAlign = "center";
+          ctx.fillText(s.station, bx + bw - 70, by + 49); ctx.textAlign = "left";
+
+          ctx.fillStyle = "#FFFFFF"; ctx.font = `800 32px ${FONT_SANS}`;
+          ctx.fillText(s.title.slice(0, 11), bx + 24, by + 114);
+          if (!minimal) { ctx.fillStyle = "#94A3B8"; ctx.font = `500 18px ${FONT_SANS}`; ctx.fillText(shortMeta(s), bx + 24, by + 150); }
+
+          ctx.fillStyle = "#FFFFFF"; ctx.font = `800 38px ${FONT_MONO}`;
+          ctx.fillText(s.total_score.toFixed(1), bx + 24, by + 194);
+          ctx.fillStyle = "#64748B"; ctx.font = `500 18px ${FONT_SANS}`;
+          ctx.fillText("綜合指數", bx + 118, by + 190);
+        });
+
+        // #4 - #10 Compact List
+        ctx.fillStyle = "#94A3B8"; ctx.font = `700 18px ${FONT_MONO}`;
+        ctx.fillText("RANK 04 – 10  ·  熱門榜單", 64, 656);
+
+        ranked.slice(3, 10).forEach((s, idx) => {
+          const rank = idx + 4, y = 676 + idx * 80;
+          const st = pal[s.station] || pal["TVB"], d = getDelta(rank, s.prev_rank);
+
+          ctx.fillStyle = "#171A21"; rr(ctx, 64, y, W - 128, 68, 12); ctx.fill();
+          ctx.fillStyle = st.solid; rr(ctx, 64, y + 12, 6, 44, 3); ctx.fill();
+
+          ctx.fillStyle = "#94A3B8"; ctx.font = `800 26px ${FONT_MONO}`; ctx.textAlign = "center";
+          ctx.fillText(String(rank).padStart(2, "0"), 106, y + 43); ctx.textAlign = "left";
+
+          if (showTrend) { ctx.fillStyle = d.col; ctx.font = `700 15px ${FONT_MONO}`; ctx.fillText(d.text, 138, y + 42); }
+
+          const stX = showTrend ? 198 : 146;
+          ctx.fillStyle = st.soft; rr(ctx, stX, y + 19, 82, 30, 6); ctx.fill();
+          ctx.fillStyle = st.text; ctx.font = `700 16px ${FONT_SANS}`; ctx.textAlign = "center";
+          ctx.fillText(s.station, stX + 41, y + 40); ctx.textAlign = "left";
+
+          ctx.fillStyle = "#F8FAFC"; ctx.font = `700 26px ${FONT_SANS}`;
+          ctx.fillText(s.title.slice(0, 11), stX + 98, y + 43);
+
+          if (!minimal) {
+            ctx.fillStyle = "#64748B"; ctx.font = `500 17px ${FONT_SANS}`; ctx.textAlign = "right";
+            ctx.fillText(shortMeta(s), W - 190, y + 42);
+          }
+
+          ctx.fillStyle = "#F8FAFC"; ctx.font = `800 28px ${FONT_MONO}`; ctx.textAlign = "right";
+          ctx.fillText(s.total_score.toFixed(1), W - 86, y + 44); ctx.textAlign = "left";
+        });
+      } else if (layout === "split") {
+        const dramas = ranked.filter(s => s.category === "劇集").slice(0, 5);
+        const varieties = ranked.filter(s => s.category === "綜藝資訊").slice(0, 5);
+        const drawCol = (heading, list, startX) => {
+          const colW = 464;
+          ctx.fillStyle = "#94A3B8"; ctx.font = `700 20px ${FONT_MONO}`; ctx.fillText(heading, startX, 198);
+          list.forEach((s, i) => {
+            const y = 224 + i * 194, st = pal[s.station] || pal["TVB"];
+            ctx.fillStyle = "#171A21"; ctx.strokeStyle = i === 0 ? st.solid : "rgba(255,255,255,0.09)"; ctx.lineWidth = i === 0 ? 2 : 1.5;
+            rr(ctx, startX, y, colW, 174, 18); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = st.solid; rr(ctx, startX, y, colW, 7, 4); ctx.fill();
+
+            ctx.fillStyle = i === 0 ? st.text : "#94A3B8"; ctx.font = `900 30px ${FONT_MONO}`;
+            ctx.fillText(`0${i + 1}`, startX + 24, y + 50);
+
+            ctx.fillStyle = st.soft; rr(ctx, startX + 82, y + 24, 86, 30, 6); ctx.fill();
+            ctx.fillStyle = st.text; ctx.font = `800 16px ${FONT_SANS}`; ctx.textAlign = "center";
+            ctx.fillText(s.station, startX + 125, y + 45); ctx.textAlign = "left";
+
+            ctx.fillStyle = "#FFFFFF"; ctx.font = `800 32px ${FONT_MONO}`; ctx.textAlign = "right";
+            ctx.fillText(s.total_score.toFixed(1), startX + colW - 24, y + 50); ctx.textAlign = "left";
+
+            ctx.fillStyle = "#FFFFFF"; ctx.font = `800 30px ${FONT_SANS}`;
+            ctx.fillText(s.title.slice(0, 12), startX + 24, y + 106);
+
+            if (!minimal) {
+              ctx.fillStyle = "#94A3B8"; ctx.font = `500 18px ${FONT_SANS}`;
+              ctx.fillText(shortMeta(s), startX + 24, y + 146);
+            }
+          });
+        };
+        drawCol("DRAMA · 劇集話題 TOP 5", dramas, 64);
+        drawCol("VARIETY · 綜藝資訊 TOP 5", varieties, 552);
+      } else {
+        const sums = { "TVB": 0, "ViuTV": 0, "HOY TV": 0 };
+        ranked.forEach(s => { if (sums[s.station] !== undefined) sums[s.station] += s.total_score; });
+        const total = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+
+        ctx.fillStyle = "#94A3B8"; ctx.font = `700 20px ${FONT_MONO}`;
+        ctx.fillText("STATION SHARE · 三台公開話題聲量佔比", 64, 198);
+
+        let curX = 64, barW = W - 128;
+        ["TVB", "ViuTV", "HOY TV"].forEach(k => {
+          const pct = sums[k] / total, segW = barW * pct, st = pal[k];
+          ctx.fillStyle = st.solid; ctx.fillRect(curX, 224, segW, 66);
+          if (pct > 0.13) {
+            ctx.fillStyle = st.onSolid; ctx.font = `800 22px ${FONT_SANS}`; ctx.textAlign = "center";
+            ctx.fillText(`${k} ${(pct * 100).toFixed(1)}%`, curX + segW / 2, 265); ctx.textAlign = "left";
+          }
+          curX += segW;
+        });
+
+        ["TVB", "ViuTV", "HOY TV"].forEach((k, idx) => {
+          const bx = 64 + idx * 324, st = pal[k], stShows = ranked.filter(s => s.station === k);
+          ctx.fillStyle = "#171A21"; ctx.strokeStyle = "rgba(255,255,255,0.09)"; ctx.lineWidth = 1.5;
+          rr(ctx, bx, 316, 304, 210, 18); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = st.solid; rr(ctx, bx, 316, 304, 8, 4); ctx.fill();
+          ctx.fillStyle = st.text; ctx.font = `800 24px ${FONT_SANS}`; ctx.fillText(k, bx + 24, 368);
+          ctx.fillStyle = "#FFFFFF"; ctx.font = `900 48px ${FONT_MONO}`; ctx.fillText(`${(sums[k] / total * 100).toFixed(1)}%`, bx + 24, 434);
+          ctx.fillStyle = "#94A3B8"; ctx.font = `500 19px ${FONT_SANS}`;
+          ctx.fillText(`台內第1：${stShows[0] ? stShows[0].title.slice(0, 9) : "—"}`, bx + 24, 492);
+        });
+
+        ctx.fillStyle = "#94A3B8"; ctx.font = `700 20px ${FONT_MONO}`;
+        ctx.fillText("HIGHLIGHTS · 本週三大公開數據觀察", 64, 594);
+
+        const topYT = [...ranked].sort((a, b) => b.yt_views_7d - a.yt_views_7d)[0];
+        const topYue = [...ranked].sort((a, b) => b.wiki_yue_7d - a.wiki_yue_7d)[0];
+        const hoyTop = ranked.filter(s => s.station === "HOY TV").sort((a, b) => b.yt_views_7d - a.yt_views_7d)[0];
+
+        const cards = [
+          { st: topYT?.station || "TVB", head: `YouTube 單週觀看王：《${topYT?.title || "—"}》`, body: `過去 7 日相關影片累積 ${fmtNum(topYT?.yt_views_7d || 0)} 次觀看，領先全港三台節目。` },
+          { st: topYue?.station || "ViuTV", head: `粵語維基全港第 1：《${topYue?.title || "—"}》`, body: `單週錄得 ${fmtNum(topYue?.wiki_yue_7d || 0)} 次本土粵語維基瀏覽，網上追看熱度極高。` },
+          { st: "HOY TV", head: `HOY TV 網上重溫突圍：《${hoyTop?.title || "—"}》`, body: `單週 YouTube 累積 ${fmtNum(hoyTop?.yt_views_7d || 0)} 次觀看，證明網上重溫實力不容小覷。` }
+        ];
+
+        cards.forEach((ins, i) => {
+          const y = 620 + i * 188, st = pal[ins.st] || pal["TVB"];
+          ctx.fillStyle = "#171A21"; rr(ctx, 64, y, W - 128, 164, 18); ctx.fill();
+          ctx.fillStyle = st.solid; rr(ctx, 64, y + 20, 7, 124, 4); ctx.fill();
+          ctx.fillStyle = "#FFFFFF"; ctx.font = `800 28px ${FONT_SANS}`; ctx.fillText(ins.head, 96, y + 66);
+          ctx.fillStyle = "#94A3B8"; ctx.font = `500 22px ${FONT_SANS}`; ctx.fillText(ins.body, 96, y + 118);
+        });
+      }
+
+      // Footer
+      ctx.fillStyle = "#64748B"; ctx.font = `500 18px ${FONT_SANS}`;
+      const srcStr = state.mode === "hybrid"
+        ? "三台公平公開數據（YT / 新聞 / 中粵維基 / 連登 / Threads）· 不含單台收視"
+        : "三台公平公開數據（YT / 新聞 / 中粵維基 / 連登）· 不含單台收視";
+      ctx.fillText(srcStr, 64, H - 50);
+      ctx.fillStyle = "#F8FAFC"; ctx.font = `800 22px ${FONT_MONO}`; ctx.textAlign = "right";
+      ctx.fillText(handleText, W - 64, H - 50); ctx.textAlign = "left";
+    }
+
+    function downloadCurrentSlide() {
+      const layout = document.getElementById("card-layout").value;
+      drawCard(layout);
+      const a = document.createElement("a");
+      a.download = `HKTVIndex_${payload.iso_key}_${layout}.png`;
+      a.href = document.getElementById("rank-canvas").toDataURL("image/png");
+      a.click();
+      toast("已下載 1080×1350 高清 PNG！");
+    }
+
+    function downloadAll3Slides() {
+      const cur = document.getElementById("card-layout").value;
+      ["top10", "split", "share"].forEach((lay, i) => {
+        setTimeout(() => {
+          drawCard(lay);
+          const a = document.createElement("a");
+          a.download = `HKTVIndex_${payload.iso_key}_slide${i + 1}_${lay}.png`;
+          a.href = document.getElementById("rank-canvas").toDataURL("image/png");
+          a.click();
+          if (i === 2) { drawCard(cur); toast("已依序下載全套 3 張 1080×1350 圖卡！"); }
+        }, i * 350);
+      });
+    }
+
+    function renderDataTab(ranked) {
+      const pal = TONES[state.tone];
+      if (ranked[0]) {
+        document.getElementById("kpi-1").textContent = `${ranked[0].title}（${ranked[0].station}）`;
+        document.getElementById("kpi-1-sub").textContent = `綜合指數 ${ranked[0].total_score.toFixed(1)}`;
+      }
+      const topL = [...ranked].sort((a, b) => b.lihkg_replies_7d - a.lihkg_replies_7d)[0];
+      if (topL) {
+        document.getElementById("kpi-lihkg").textContent = `${topL.title}（${topL.station}）`;
+        document.getElementById("kpi-lihkg-sub").textContent = `${topL.lihkg_posts_7d} 帖 · ${topL.lihkg_replies_7d.toLocaleString()} 回覆`;
+      }
+      const topY = [...ranked].sort((a, b) => b.yt_views_7d - a.yt_views_7d)[0];
+      if (topY) {
+        document.getElementById("kpi-yt").textContent = `${topY.title}（${topY.station}）`;
+        document.getElementById("kpi-yt-sub").textContent = `7 日觀看 ${fmtNum(topY.yt_views_7d)}`;
+      }
+
+      const sums = { "TVB": 0, "ViuTV": 0, "HOY TV": 0 };
+      ranked.forEach(s => { if (sums[s.station] !== undefined) sums[s.station] += s.total_score; });
+      const total = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+      document.getElementById("share-bar").innerHTML = ["TVB", "ViuTV", "HOY TV"]
+        .map(k => `<div style="width:${(sums[k]/total*100).toFixed(1)}%;background:${pal[k].solid}"></div>`).join("");
+      document.getElementById("share-legend").textContent = ["TVB", "ViuTV", "HOY TV"]
+        .map(k => `${k} ${(sums[k]/total*100).toFixed(1)}%`).join(" · ");
+
+      document.getElementById("th-threads").classList.toggle("hidden", state.mode !== "hybrid");
+
+      document.getElementById("data-tbody").innerHTML = ranked.map((s, idx) => {
+        const rank = idx + 1, st = pal[s.station] || pal["TVB"], d = getDelta(rank, s.prev_rank);
+        const tierBtns = [1, 2, 3, 4, 5].map(t =>
+          `<button class="tier-btn ${s.threads_tier === t ? 'active' : ''}" onclick="setThreads('${s.id}','threads_tier',${t})">${t}</button>`
+        ).join(" ");
+        const thCell = state.mode === "hybrid"
+          ? `<td>
+               <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
+                 <span class="sub">讚</span>
+                 <input class="num-in mono" type="number" min="0" step="50" value="${s.threads_top_likes || 0}" onchange="setThreads('${s.id}','threads_top_likes',Number(this.value))" />
+                 <span class="mono" style="font-size:12px;color:#7dd3fc;">${Math.round(s.score_threads)}分</span>
+               </div>
+               <div style="display:flex;gap:4px;">${tierBtns}</div>
+             </td>` : "";
+
+        return `<tr>
+          <td style="text-align:center;">
+            <div class="mono" style="font-size:16px;font-weight:800;">${String(rank).padStart(2, "0")}</div>
+            <div class="mono" style="font-size:11px;font-weight:700;color:${d.col}">${d.text}</div>
+          </td>
+          <td>
+            <span class="pill" style="background:${st.soft};color:${st.text};">${s.station}</span>
+            <strong style="margin-left:6px;">${s.title}</strong>
+            <div class="sub">${s.category} · ${s.timeslot}</div>
+          </td>
+          <td style="text-align:right;" class="mono"><strong style="font-size:16px;">${s.total_score.toFixed(1)}</strong></td>
+          <td class="mono" style="font-size:12px;color:var(--muted);">
+            YT ${fmtNum(s.yt_views_7d)} · 媒 ${s.news_articles_7d}篇 · 維 ${fmtNum(s.wiki_total_7d)} · 連登 ${s.lihkg_replies_7d}覆
+          </td>
+          ${thCell}
+          <td>
+            <input class="num-in mono" type="number" min="1" max="30" placeholder="NEW" value="${s.prev_rank ?? ''}" onchange="setPrev('${s.id}', this.value)" />
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function updateCaptions(ranked) {
+      const handle = document.getElementById("card-handle").value || "@hktvindex";
+      const range = document.getElementById("card-range").value || payload.date_range;
+      const dot = st => st === "TVB" ? "🟢" : st === "ViuTV" ? "🔵" : "⚪";
+      const sums = { "TVB": 0, "ViuTV": 0, "HOY TV": 0 };
+      ranked.forEach(s => { if (sums[s.station] !== undefined) sums[s.station] += s.total_score; });
+      const total = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+
+      document.getElementById("threads-cap").value = `📊【香港電視節目話題週榜｜${range}】
+全港三台只有單一台會公佈收視，所以我哋完全唔用收視，純粹用三台都公平可比對嘅公開數據（YouTube＋香港新聞＋中/粵維基＋連登${state.mode === 'hybrid' ? '＋Threads' : ''}）排出本週話題榜👇
+
+🏆 本週 TOP 5：
+${ranked.slice(0, 5).map((s, i) => `${i + 1}. ${dot(s.station)}《${s.title}》（${s.station}）— ${s.total_score.toFixed(1)}`).join("\n")}
+
+📺 三台本週話題佔比：
+🟢 TVB ${(sums["TVB"]/total*100).toFixed(1)}% ｜ 🔵 ViuTV ${(sums["ViuTV"]/total*100).toFixed(1)}% ｜ ⚪ HOY TV ${(sums["HOY TV"]/total*100).toFixed(1)}%
+
+你上星期晚晚追緊邊套？同你體感似唔似？留言講下👇
+#香港電視 #TVB #ViuTV #HOYTV #香港電視話題榜`;
+
+      document.getElementById("ig-cap").value = `【香港電視節目話題週榜｜${range}】
+只用三台公平公開數據，睇清全港電視節目真實討論熱度📈
+🟢 TVB ｜ 🔵 ViuTV ｜ ⚪ HOY TV
+
+🏆 本週綜合 TOP 10：
+${ranked.slice(0, 10).map((s, i) => `${String(i + 1).padStart(2, "0")}. ${dot(s.station)}《${s.title}》｜${s.station}（${s.total_score.toFixed(1)}）`).join("\n")}
+
+📺 三台本週話題聲量佔比：
+• 🟢 TVB：${(sums["TVB"]/total*100).toFixed(1)}%
+• 🔵 ViuTV：${(sums["ViuTV"]/total*100).toFixed(1)}%
+• ⚪ HOY TV：${(sums["HOY TV"]/total*100).toFixed(1)}%
+
+🔎 公開數據原則（對數標準化，完全不含單台收視）：
+1️⃣ YouTube 7 日相關影片觀看
+2️⃣ 香港新聞媒體報導量＋不重複媒體數
+3️⃣ 中文及粵語維基百科 7 日瀏覽量
+4️⃣ LIHKG 連登 7 日帖數、回覆及爆 Post 數
+${state.mode === 'hybrid' ? '5️⃣ Threads 7 日討論熱度抽樣\n' : ''}
+追蹤 ${handle}，逢星期一晚準時更新！
+#香港電視 #香港電視話題榜 #TVB #ViuTV #HOYTV #港劇 #香港綜藝`;
+    }
+
+    function setThreads(id, key, val) {
+      const s = payload.shows.find(x => x.id === id);
+      if (s) { s[key] = Math.max(0, val || 0); saveLocalEdit(id, { [key]: s[key] }); renderAll(); }
+    }
+    function setPrev(id, val) {
+      const s = payload.shows.find(x => x.id === id);
+      if (s) { s.prev_rank = val === "" ? null : Number(val); saveLocalEdit(id, { prev_rank: s.prev_rank }); renderAll(); }
+    }
+    function switchTab(t) {
+      state.tab = t;
+      ["card", "data", "caption"].forEach(k => {
+        document.getElementById(`panel-${k}`).classList.toggle("hidden", k !== t);
+        document.getElementById(`tab-${k}`).classList.toggle("active", k === t);
+      });
+      if (t === "card") drawCard();
+    }
+    function setFilter(k, v) {
+      state[k] = v;
+      ["all", "劇集", "綜藝資訊"].forEach(c => document.getElementById(`cat-${c}`).classList.toggle("active", c === state.category));
+      renderAll();
+    }
+    function setTone(t) {
+      state.tone = t;
+      ["refined", "vivid", "muted"].forEach(k => document.getElementById(`tone-${k}`).classList.toggle("active", k === t));
+      renderAll();
+    }
+    function setMode(m) {
+      state.mode = m;
+      ["auto", "hybrid"].forEach(k => document.getElementById(`mode-${k}`).classList.toggle("active", k === m));
+      renderAll();
+    }
+    function copyText(id) {
+      const el = document.getElementById(id); el.select();
+      navigator.clipboard.writeText(el.value).then(() => toast("已複製貼文文案！")).catch(() => { document.execCommand("copy"); toast("已複製！"); });
+    }
+    function exportCSV() {
+      const ranked = computeRanked();
+      const head = ["排名","上週排名","節目","電視台","類型","綜合指數","YT分","新聞分","維基分","連登分","Threads分"];
+      const rows = ranked.map((s, i) => [i+1, s.prev_rank ?? "NEW", `"${s.title}"`, s.station, s.category, s.total_score, s.score_yt, s.score_news, s.score_wiki, s.score_lihkg, s.score_threads]);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + [head.join(","), ...rows.map(r => r.join(","))].join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = `HKTVIndex_${payload.iso_key}.csv`; a.click();
+      toast("已匯出 CSV 報表！");
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast"); el.textContent = msg; el.classList.remove("hidden");
+      clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+    function renderAll() {
+      const ranked = computeRanked();
+      drawCard();
+      renderDataTab(ranked);
+      updateCaptions(ranked);
+    }
+
+    loadLatestData();
+  </script>
+</body>
+</html>
 
