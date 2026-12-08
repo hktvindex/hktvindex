@@ -1,1 +1,39 @@
+name: Weekly HK TV Buzz Index Update
+
+on:
+  schedule:
+    # Every Monday at 08:30 HKT (00:30 UTC)
+    - cron: "30 0 * * 1"
+  workflow_dispatch:
+    # Allows clicking "Run workflow" manually anytime in GitHub browser
+
+permissions:
+  contents: write
+
+jobs:
+  collect-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run 4-pillar public data collector (YT + News + Wiki + LIHKG)
+        run: python3 scripts/weekly_update.py
+
+      - name: Commit updated weekly dataset
+        run: |
+          git config user.name "HK TV Index Bot"
+          git config user.email "actions@github.com"
+          git add data/latest.json data/history/
+          if git diff --staged --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore: update weekly HK TV Buzz Index data ($(date +'%Y-%m-%d'))"
+            git push
+          fi
 
