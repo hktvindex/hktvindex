@@ -9,8 +9,7 @@ Collects 4 automated public pillars across TVB, ViuTV, and HOY TV:
   3. YouTube 7-Day Public Search (alias-matched video count, top-10 views, & top video)
   4. LIHKG Public Search API (polite 18-second interval + 429 retry for 7-day threads, replies, & 1001 burst count)
 
-Automatically compares with previous data/latest.json to compute prev_rank (▲/▼/NEW/—),
-archives each week to data/history/YYYY-WXX.json, and writes data/latest.json.
+Includes same-week protection so re-running within the same ISO week never overwrites prev_rank.
 """
 
 import json
@@ -42,11 +41,8 @@ LIHKG_DELAY_SEC = float(os.environ.get("LIHKG_DELAY_SEC", "18"))
 
 
 def get_week_window(now_hkt: datetime) -> dict:
-    """Calculate the most recent completed Mon-Sun week window (in HKT)."""
-    # Find most recent Sunday <= today
     days_since_sun = (now_hkt.weekday() + 1) % 7
     if days_since_sun == 0:
-        # Running on Sunday -> use previous Mon-Sun unless evening
         end_dt = now_hkt if now_hkt.hour >= 22 else now_hkt - timedelta(days=7)
     else:
         end_dt = now_hkt - timedelta(days=days_since_sun)
@@ -65,7 +61,7 @@ def get_week_window(now_hkt: datetime) -> dict:
         "prev_start_str": prev_start_dt.strftime("%Y%m%d"),
         "prev_end_str": prev_end_dt.strftime("%Y%m%d"),
         "start_ts": int(start_dt.timestamp()),
-        "end_ts": int((end_dt + timedelta(hours=12)).timestamp()),  # small buffer for late Sunday night live threads
+        "end_ts": int((end_dt + timedelta(hours=12)).timestamp()),
     }
 
 
@@ -76,7 +72,7 @@ def fetch_wiki_views(project: str, titles: list[str], start_str: str, end_str: s
             f"https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/"
             f"{project}/all-access/user/{encoded}/daily/{start_str}/{end_str}"
         )
-        for attempt in range(2):
+        for _ in range(2):
             try:
                 req = urllib.request.Request(url, headers=WIKI_HEADERS)
                 with urllib.request.urlopen(req, timeout=12) as resp:
@@ -180,7 +176,6 @@ def fetch_yt_week_stats(query: str, aliases: list[str]) -> dict:
 
 
 def fetch_lihkg_7d(query: str, aliases: list[str], start_ts: int, end_ts: int) -> dict:
-    """Polite LIHKG search with exponential backoff on HTTP 429."""
     aliases_lower = [a.lower() for a in aliases]
     url = (
         "https://lihkg.com/api_v2/thread/search?q="
@@ -221,11 +216,7 @@ def fetch_lihkg_7d(query: str, aliases: list[str], start_ts: int, end_ts: int) -
                     votes_7d += like + dislike
                     if rep >= 1000:
                         burst_1001 += 1
-                    top_threads.append({
-                        "title": title,
-                        "replies": rep,
-                        "likes": like,
-                    })
+                    top_threads.append({"title": title, "replies": rep, "likes": like})
 
             top_threads.sort(key=lambda x: (x["replies"], x["likes"]), reverse=True)
             top_desc = (
@@ -269,12 +260,16 @@ def log_minmax_normalize(values: list[float]) -> list[float]:
     return [round(((x - lo) / (hi - lo)) * 100.0, 1) for x in logs]
 
 
-def load_previous_ranks() -> dict[str, int]:
-    """Read previous week's rankings from data/latest.json to compute ▲/▼/NEW."""
+def load_previous_ranks(current_iso_key: str) -> dict[str, int | None]:
+    """Read previous week's rankings from data/latest.json.
+    If re-run within the SAME ISO week, keep each show's existing prev_rank instead of comparing against today."""
     if not LATEST_FILE.exists():
         return {}
     try:
         prev = json.loads(LATEST_FILE.read_text(encoding="utf-8"))
+        prev_iso = prev.get("iso_key")
+        if prev_iso == current_iso_key:
+            return {s["id"]: s.get("prev_rank") for s in prev.get("shows", [])}
         return {s["id"]: idx + 1 for idx, s in enumerate(prev.get("shows", []))}
     except Exception:
         return {}
@@ -284,7 +279,7 @@ def main():
     now_hkt = datetime.now(HKT)
     win = get_week_window(now_hkt)
     roster = json.loads(SHOWS_FILE.read_text(encoding="utf-8"))["shows"]
-    prev_ranks = load_previous_ranks()
+    prev_ranks = load_previous_ranks(win["iso_key"])
 
     print(f"=== HK TV INDEX Weekly Collector | {win['week_label']} ({win['date_range']}) ===")
     results = []
@@ -318,7 +313,6 @@ def main():
             **news,
             **yt,
             **lihkg,
-            # Threads semi-auto fields (filled in 3 mins by user inside web Studio)
             "threads_top_likes": 0,
             "threads_tier": 0,
             "threads_tag": "",
@@ -332,7 +326,6 @@ def main():
         if idx < len(roster) - 1:
             time.sleep(LIHKG_DELAY_SEC)
 
-    # Normalize & compute 4-pillar automated score
     zh_n = log_minmax_normalize([r["wiki_zh_7d"] for r in results])
     yue_n = log_minmax_normalize([r["wiki_yue_7d"] for r in results])
     nv_n = log_minmax_normalize([r["news_articles_7d"] for r in results])
@@ -372,4 +365,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
