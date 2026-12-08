@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HK TV INDEX · 香港電視節目話題榜</title>
+  <meta name="description" content="全港免費電視（TVB / ViuTV / HOY TV）每週公開數據話題排行榜，以 YouTube、香港新聞、中粵維基及連登公開數據公平計算，不含單台收視。" />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #141720;
+      --card-2: #1b1f2b;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f4f6f9;
+      --muted: #8f98a8;
+      --tvb: #2eb872;
+      --tvb-soft: rgba(46, 184, 114, 0.15);
+      --tvb-text: #5ee2a0;
+      --viu: #2d9cdb;
+      --viu-soft: rgba(45, 156, 219, 0.16);
+      --viu-text: #6cc6f5;
+      --hoy: #9a9fa8;
+      --hoy-soft: rgba(154, 159, 168, 0.16);
+      --hoy-text: #d0d4dc;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace; font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 16px; }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(11, 13, 18, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-in {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 58px; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; letter-spacing: 0.02em; }
+    .brand-bar { width: 22px; height: 5px; background: var(--text); border-radius: 3px; }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .btn-threads {
+      background: var(--text); color: #0b0d12; padding: 6px 13px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; transition: 0.15s;
+    }
+    .btn-threads:hover { opacity: 0.88; }
+
+    /* Hero Masthead */
+    .hero { padding: 34px 0 22px; }
+    .issue-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .issue-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 700; padding: 4px 11px; border-radius: 999px;
+      background: var(--card-2); border: 1px solid var(--border); color: #cbd5e1;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 42px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.18; }
+    .hero-desc { margin: 0; font-size: 14px; color: var(--muted); max-width: 720px; }
+
+    /* Station Share Bar */
+    .share-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 18px; margin-bottom: 18px;
+    }
+    .share-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .share-track { height: 14px; border-radius: 999px; overflow: hidden; display: flex; background: var(--card-2); gap: 2px; }
+    .share-seg { height: 100%; transition: width 0.35s ease; }
+    .share-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; font-weight: 700; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+    /* Filter Bar */
+    .filters {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 22px;
+    }
+    .seg { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+    .seg button {
+      background: transparent; border: none; color: var(--muted); font-family: inherit;
+      font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: 0.15s;
+    }
+    .seg button.active { background: var(--text); color: #0b0d12; font-weight: 800; }
+    .toggle-pill {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted);
+      background: var(--card); border: 1px solid var(--border); padding: 7px 12px; border-radius: 10px; cursor: pointer; user-select: none;
+    }
+
+    /* Section Title */
+    .sec-label {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted);
+      margin: 6px 0 12px; text-transform: uppercase;
+    }
+
+    /* STYLE D Podium */
+    .podium-1 {
+      background: var(--card); border-radius: 18px; overflow: hidden;
+      border: 1.5px solid var(--border); display: grid; grid-template-columns: 118px 1fr auto;
+      margin-bottom: 14px; cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .podium-1:hover { transform: translateY(-2px); }
+    .podium-1-rank {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 10px;
+    }
+    .podium-1-num { font-size: 46px; font-weight: 900; line-height: 1; }
+    .podium-1-body { padding: 18px 20px; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+    .podium-1-title { font-size: clamp(22px, 3.6vw, 30px); font-weight: 900; margin: 0; line-height: 1.2; }
+    .podium-1-score { padding: 18px 24px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
+    .score-big { font-size: clamp(32px, 4.5vw, 44px); font-weight: 900; line-height: 1; }
+
+    .podium-23 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
+    @media (max-width: 680px) {
+      .podium-1 { grid-template-columns: 84px 1fr; }
+      .podium-1-score { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--border); padding: 12px 18px; }
+      .podium-23 { grid-template-columns: 1fr; }
+    }
+    .p-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .p-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.2); }
+    .p-card-top { height: 6px; width: 100%; }
+    .p-card-in { padding: 16px 18px 18px; }
+    .p-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .p-card-title { font-size: 21px; font-weight: 800; margin: 0 0 6px; }
+
+    .st-pill { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 800; }
+    .delta { font-size: 12px; font-weight: 800; }
+
+    /* List Rows #4+ */
+    .rank-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 34px; }
+    .row-wrap {
+      background: var(--card); border: 1px solid var(--border); border-radius: 13px; overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .row-wrap:hover { border-color: rgba(255,255,255,0.18); }
+    .row-main {
+      display: grid; grid-template-columns: 6px 56px 1fr auto; align-items: center;
+      cursor: pointer; min-height: 66px;
+    }
+    .row-accent { height: 100%; }
+    .row-rank { text-align: center; padding: 8px 4px; }
+    .row-rank-n { font-size: 18px; font-weight: 800; color: #cbd5e1; line-height: 1.1; }
+    .row-info { padding: 10px 12px; min-width: 0; }
+    .row-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .row-title { font-size: 16px; font-weight: 800; }
+    .row-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .row-score { padding: 10px 18px 10px 8px; text-align: right; }
+    .row-score-v { font-size: 20px; font-weight: 800; }
+    .row-hint { font-size: 11px; color: var(--muted); }
+
+    /* Expandable Detail Drawer */
+    .detail-box {
+      border-top: 1px solid var(--border); background: #10131b; padding: 16px 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+    }
+    .d-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; }
+    .d-head { color: var(--muted); font-weight: 700; margin-bottom: 5px; display: flex; justify-content: space-between; }
+    .d-val { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+    .d-sub { color: var(--muted); line-height: 1.45; word-break: break-word; }
+    .bar-bg { height: 5px; border-radius: 99px; background: var(--card-2); overflow: hidden; margin: 6px 0; }
+    .bar-fg { height: 100%; border-radius: 99px; }
+
+    /* Methodology Section */
+    .method-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; margin-bottom: 36px;
+    }
+    .method-box h2 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+    .method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+    .m-item { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
+    .m-item strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .m-item p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 24px 0 42px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      font-size: 12px; color: var(--muted);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <div class="brand">
+        <span class="brand-bar"></span>
+        <span>HK TV INDEX</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#ranking">本週排行</a>
+        <a href="#methodology">計分方法</a>
+        <a href="https://www.threads.net/@hktvindex" target="_blank" rel="noopener" class="btn-threads">追蹤 @hktvindex</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="issue-line">
+        <span class="issue-pill"><span class="live-dot"></span><span id="week-badge" class="mono">2026年第49週 · 2026.11.30 – 12.06</span></span>
+        <span class="issue-pill">逢星期一自動更新</span>
+      </div>
+      <h1>香港電視節目話題週榜</h1>
+      <p class="hero-desc">
+        借鏡韓國 FUNdex 話題指數概念，每週整合全港三間免費電視台（<strong>TVB、ViuTV、HOY TV</strong>）跨平台公開數據。
+        <strong>嚴守公平比較原則，完全不採單一電視台自報收視點數</strong>，呈現最真實的香港網上討論熱度。
+      </p>
+    </section>
+
+    <!-- Station Share -->
+    <section class="share-card">
+      <div class="share-head">
+        <strong style="color:var(--text);">三台本週公開話題聲量佔比</strong>
+        <span id="updated-time" class="mono">每週公開數據同步</span>
+      </div>
+      <div id="share-track" class="share-track"></div>
+      <div id="share-legend" class="share-legend mono"></div>
+    </section>
+
+    <!-- Filters -->
+    <section id="ranking" class="filters">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <div class="seg">
+          <button id="cat-all" class="active" onclick="setCat('all')">全部節目</button>
+          <button id="cat-劇集" onclick="setCat('劇集')">劇集</button>
+          <button id="cat-綜藝資訊" onclick="setCat('綜藝資訊')">綜藝資訊</button>
+        </div>
+        <div class="seg">
+          <button id="st-all" class="active" onclick="setSt('all')">三台</button>
+          <button id="st-TVB" onclick="setSt('TVB')">TVB</button>
+          <button id="st-ViuTV" onclick="setSt('ViuTV')">ViuTV</button>
+          <button id="st-HOY TV" onclick="setSt('HOY TV')">HOY TV</button>
+        </div>
+      </div>
+      <label class="toggle-pill">
+        <input type="checkbox" id="exclude-long" onchange="render()" />
+        <span>只看當季新節目（排除長青帶狀節目）</span>
+      </label>
+    </section>
+
+    <!-- TOP 3 Podium (STYLE D) -->
+    <div id="podium-section">
+      <div class="sec-label mono">TOP 03 · 本週三甲焦點（點擊任一節目查看公開數據明細）</div>
+      <div id="podium-top1"></div>
+      <div id="podium-top23" class="podium-23"></div>
+    </div>
+
+    <!-- Full Ranking List -->
+    <div id="list-label" class="sec-label mono">RANK 04+ · 完整話題榜單</div>
+    <section id="rank-list" class="rank-list"></section>
+
+    <!-- Methodology -->
+    <section id="methodology" class="method-box">
+      <h2>🔎 透明公開的計分方法論</h2>
+      <p class="hero-desc" style="font-size:13px;">
+        有別於黑箱評分或單一電視台收視，HK TV INDEX 只採用<strong>全港三間電視台皆可公平公開查證的數位指標</strong>，經對數平滑 <code>ln(1+x)</code> 避免單一爆款極端值扭曲全榜後，於當週活躍節目池內標準化為 0–100 綜合話題指數：
+      </p>
+      <div class="method-grid">
+        <div class="m-item">
+          <strong>▶️ YouTube 7 日影音熱度（30%）</strong>
+          <p>統計過去 7 日與節目相關之官方精華、足本重溫與民間影評觀看總量及影片活躍度。</p>
+        </div>
+        <div class="m-item">
+          <strong>💬 LIHKG 連登即時討論（25%）</strong>
+          <p>自動追蹤連登近 7 日新開討論帖數、總回覆量、正負評互動及 1001 爆 Post 數。</p>
+        </div>
+        <div class="m-item">
+          <strong>📰 香港新聞媒體曝光（25%）</strong>
+          <p>統計 Google News 香港繁中近 7 日報導篇數及「不重複媒體數」，防止單一媒體洗榜。</p>
+        </div>
+        <div class="m-item">
+          <strong>📖 中文＋粵語維基百科（20%）</strong>
+          <p>透過官方 Wikimedia API 統計近 7 日瀏覽量，並給予高純度本土的「粵語維基」加權。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>© 2026 HK TV INDEX · 香港電視節目公開數據話題榜</div>
+    <div style="display:flex;gap:16px;">
+      <a href="./privacy_policy.html">私隱政策</a>
+      <a href="https://www.threads.net/@hktvindex" target="_blank" rel="noopener">Threads @hktvindex</a>
+      <a href="./studio.html" style="opacity:0.45;">編輯室</a>
+    </div>
+  </footer>
+
+  <script>
+    const PAL = {
+      "TVB":    { solid: "#2EB872", soft: "rgba(46,184,114,0.15)", text: "#5EE2A0", onSolid: "#062113" },
+      "ViuTV":  { solid: "#2D9CDB", soft: "rgba(45,156,219,0.16)", text: "#6CC6F5", onSolid: "#061E2E" },
+      "HOY TV": { solid: "#9A9FA8", soft: "rgba(154,159,168,0.16)", text: "#D0D4DC", onSolid: "#111318" }
+    };
+
+    const FALLBACK_DATA = {
+      iso_key: "2026-W49",
+      week_label: "2026年第49週",
+      date_range: "2026.11.30 – 12.06",
+      generated_at: "2026-12-08 09:00 HKT",
+      shows: [
+        { id:"scoop_tvb", title:"東張西望", station:"TVB", category:"綜藝資訊", is_long_running:true, timeslot:"一至日 19:30", prev_rank:2, wiki_zh_7d:2272, wiki_yue_7d:105, wiki_total_7d:2377, wiki_wow_pct:164.7, news_articles_7d:100, news_sources_7d:13, top_headlines:["東張西望｜食環小販隊高層疑蛇王去尋花問柳 - 香港01"], yt_videos_7d:20, yt_views_7d:1859636, yt_top_video:{title:"東張西望｜食環蛇王結局篇",views:807081,url:"https://www.youtube.com/watch?v=iZWut3rXSP0"}, lihkg_posts_7d:32, lihkg_replies_7d:4254, lihkg_votes_7d:3145, lihkg_1001:2, lihkg_top_thread:"【TVB】東張西望 | 討論區 (371)（1001爆Post）" },
+        { id:"bonus_leveling_viu", title:"輪盤遊戲", station:"ViuTV", category:"綜藝資訊", is_long_running:false, timeslot:"一至五 21:30", prev_rank:6, wiki_zh_7d:0, wiki_yue_7d:2348, wiki_total_7d:2348, wiki_wow_pct:-1.3, news_articles_7d:3, news_sources_7d:2, top_headlines:["輪盤遊戲｜Day自爆患ADHD難掌握時間 - GOtrip.hk"], yt_videos_7d:19, yt_views_7d:78409, yt_top_video:{title:"《輪盤遊戲》 EP 1 - GAME 1 《逃走與追捕》",views:25264,url:"https://www.youtube.com/watch?v=ROLmNcaN_Bk"}, lihkg_posts_7d:5, lihkg_replies_7d:2702, lihkg_votes_7d:20, lihkg_1001:2, lihkg_top_thread:"[ViuTV］《輪盤遊戲》21:30-22:30 我要輪晒全部人（兩帖1001爆Post）" },
+        { id:"tung_wah_tvb", title:"歡樂滿東華2026", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"週六特備", prev_rank:null, wiki_zh_7d:3270, wiki_yue_7d:115, wiki_total_7d:3385, wiki_wow_pct:145.8, news_articles_7d:69, news_sources_7d:23, top_headlines:["歡樂滿東華2026｜阮浩棕車頂穿火圈綵排失誤 - 香港01"], yt_videos_7d:20, yt_views_7d:545186, yt_top_video:{title:"歡樂滿東華2026｜阮浩棕車頂穿火圈綵排失誤",views:122311,url:"https://www.youtube.com/watch?v=-d_lf60jdIs"}, lihkg_posts_7d:1, lihkg_replies_7d:984, lihkg_votes_7d:34, lihkg_1001:0, lihkg_top_thread:"【TVB】歡樂滿東華2026（984回覆）" },
+        { id:"war_of_roses_tvb", title:"玫瑰戰爭", station:"TVB", category:"劇集", is_long_running:false, timeslot:"一至五 20:30", prev_rank:1, wiki_zh_7d:43078, wiki_yue_7d:49, wiki_total_7d:43127, wiki_wow_pct:-16.5, news_articles_7d:100, news_sources_7d:17, top_headlines:["玫瑰戰爭線上看24集結局劇情丨楊茜堯林夏薇終極對決 - 香港01"], yt_videos_7d:19, yt_views_7d:271797, yt_top_video:{title:"玫瑰戰爭｜第18集精華",views:47289,url:"https://www.youtube.com/watch?v=Y4mj8MMAqVI"}, lihkg_posts_7d:2, lihkg_replies_7d:870, lihkg_votes_7d:17, lihkg_1001:0, lihkg_top_thread:"【TVB】台慶劇 | 玫瑰戰爭 (4)（870回覆）" },
+        { id:"goddess_match_tvb", title:"女神配對計劃2", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"週日 21:00", prev_rank:4, wiki_zh_7d:1535, wiki_yue_7d:322, wiki_total_7d:1857, wiki_wow_pct:7.6, news_articles_7d:100, news_sources_7d:24, top_headlines:["女神配對計劃2｜終極約會率先睇！ - TVB"], yt_videos_7d:15, yt_views_7d:350496, yt_top_video:{title:"女神配對計劃2｜精華片段",views:70590,url:"https://www.youtube.com/watch?v=-gYU_RI5rFg"}, lihkg_posts_7d:1, lihkg_replies_7d:187, lihkg_votes_7d:5, lihkg_1001:0, lihkg_top_thread:"【TVB】女神配對計劃2 (11)（187回覆）" },
+        { id:"come_home_love_tvb", title:"愛·回家之三代同糖", station:"TVB", category:"劇集", is_long_running:true, timeslot:"一至五 20:00", prev_rank:5, wiki_zh_7d:5163, wiki_yue_7d:246, wiki_total_7d:5409, wiki_wow_pct:26.5, news_articles_7d:54, news_sources_7d:20, top_headlines:["三代同糖｜二太蘇恩磁回歸化身暴發戶表姐 - 香港01"], yt_videos_7d:17, yt_views_7d:277995, yt_top_video:{title:"愛回家之三代同糖｜「戴小姐」登場跨世代！",views:115420,url:"https://www.youtube.com/watch?v=oiczNC7DLCg"}, lihkg_posts_7d:1, lihkg_replies_7d:281, lihkg_votes_7d:9, lihkg_1001:0, lihkg_top_thread:"三代同糖（8）（281回覆）" },
+        { id:"security_hoy", title:"你的保安李寶安", station:"HOY TV", category:"劇集", is_long_running:false, timeslot:"黃金時段", prev_rank:11, wiki_zh_7d:42, wiki_yue_7d:1, wiki_total_7d:43, wiki_wow_pct:null, news_articles_7d:7, news_sources_7d:5, top_headlines:["你的保安 李寶安丨洪嘉豪化身「外賣員」客串 - 星島頭條"], yt_videos_7d:9, yt_views_7d:1276664, yt_top_video:{title:"#你的保安李寶安 EP22 吉卜賽人池早香",views:344977,url:"https://www.youtube.com/watch?v=DHEt7BE0Yzw"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"helen_to_tvb", title:"跟風旅行團", station:"TVB", category:"綜藝資訊", is_long_running:false, timeslot:"一至五 22:30", prev_rank:null, wiki_zh_7d:0, wiki_yue_7d:630, wiki_total_7d:630, wiki_wow_pct:-10.6, news_articles_7d:28, news_sources_7d:7, top_headlines:["跟風旅行團｜杜如風實測「韓國小鎌倉」 - UHK 港生活"], yt_videos_7d:19, yt_views_7d:419839, yt_top_video:{title:"跟風旅行團｜杜如風朝聖首爾熱點",views:77916,url:"https://www.youtube.com/results?search_query=%E8%B7%9F%E9%A2%A8%E6%97%85%E8%A1%8C%E5%9C%98"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"undercover_tour_hoy", title:"臥底旅行團 6.0", station:"HOY TV", category:"綜藝資訊", is_long_running:false, timeslot:"週日 21:00", prev_rank:12, wiki_zh_7d:0, wiki_yue_7d:315, wiki_total_7d:315, wiki_wow_pct:null, news_articles_7d:0, news_sources_7d:0, top_headlines:[], yt_videos_7d:7, yt_views_7d:610441, yt_top_video:{title:"#臥底旅行團 6.0 EP4｜越南峴港",views:492469,url:"https://www.youtube.com/watch?v=oNeGkQKrYcw"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"zhu_yu_tvb", title:"逐玉", station:"TVB", category:"劇集", is_long_running:false, timeslot:"一至五 21:30", prev_rank:7, wiki_zh_7d:34176, wiki_yue_7d:728, wiki_total_7d:34904, wiki_wow_pct:-2.2, news_articles_7d:27, news_sources_7d:16, top_headlines:["逐玉TVB線上看｜1-40集大結局全劇透！ - UHK 港生活"], yt_videos_7d:1, yt_views_7d:2926, yt_top_video:null, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"city_focus_hoy", title:"一線搜查", station:"HOY TV", category:"綜藝資訊", is_long_running:true, timeslot:"一至五 20:00", prev_rank:9, wiki_zh_7d:117, wiki_yue_7d:22, wiki_total_7d:139, wiki_wow_pct:0, news_articles_7d:6, news_sources_7d:5, top_headlines:["一線搜查｜鳳德邨爛尾風波 - i-CABLE"], yt_videos_7d:19, yt_views_7d:338893, yt_top_video:{title:"#一線搜查 身份被盜隨時被借錢",views:87355,url:"https://www.youtube.com/watch?v=7GV739WwJVo"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"late_night_foodie_viu", title:"收夜的美食家", station:"ViuTV", category:"綜藝資訊", is_long_running:false, timeslot:"一至五 22:30", prev_rank:10, wiki_zh_7d:0, wiki_yue_7d:880, wiki_total_7d:880, wiki_wow_pct:-33.9, news_articles_7d:3, news_sources_7d:2, top_headlines:["《收夜美食家》｜Serrini帶隊蒲隱世酒吧 - GOtrip.hk"], yt_videos_7d:19, yt_views_7d:52242, yt_top_video:{title:"《收夜的美食家》 EP 1 - 居酒屋微醺夜",views:10695,url:"https://www.youtube.com/watch?v=dcVcbZF7aak"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"talker_viu", title:"晚吹系列", station:"ViuTV", category:"綜藝資訊", is_long_running:true, timeslot:"一至五 23:00", prev_rank:14, wiki_zh_7d:309, wiki_yue_7d:8, wiki_total_7d:317, wiki_wow_pct:138.3, news_articles_7d:5, news_sources_7d:5, top_headlines:["晚吹舊嘉賓引發港台網民熱議 - 香港01"], yt_videos_7d:15, yt_views_7d:35142, yt_top_video:{title:"《晚吹 - 總有一瓣喺左近》 EP 466",views:11404,url:"https://www.youtube.com/watch?v=LbpQjuAqhZs"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" },
+        { id:"chill_club_viu", title:"Chill Club", station:"ViuTV", category:"綜藝資訊", is_long_running:true, timeslot:"週日 21:30", prev_rank:13, wiki_zh_7d:314, wiki_yue_7d:110, wiki_total_7d:424, wiki_wow_pct:17.1, news_articles_7d:3, news_sources_7d:2, top_headlines:["Chill Club 本地現場音樂演出 - 星島"], yt_videos_7d:5, yt_views_7d:72983, yt_top_video:{title:"《CHILL CLUB》現場組曲",views:40917,url:"https://www.youtube.com/watch?v=PHg4Pju9A-o"}, lihkg_posts_7d:0, lihkg_replies_7d:0, lihkg_votes_7d:0, lihkg_1001:0, lihkg_top_thread:"持續追蹤中" }
+      ]
+    };
+
+    let payload = FALLBACK_DATA;
+    let state = { cat: "all", st: "all", openId: null };
+
+    function logNorm(arr) {
+      const logs = arr.map(v => Math.log1p(Math.max(0, v)));
+      const lo = Math.min(...logs), hi = Math.max(...logs);
+      if (hi - lo < 1e-9) return arr.map(v => v > 0 ? 50 : 0);
+      return logs.map(x => Math.round(((x - lo) / (hi - lo)) * 1000) / 10);
+    }
+
+    function fmtNum(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(2) + "M";
+      if (n >= 10000) return (n / 10000).toFixed(1) + "萬";
+      return Number(n || 0).toLocaleString();
+    }
+
+    function getDelta(curr, prev) {
+      if (prev === null || prev === undefined || prev === "") return { text: "NEW", col: "#fbbf24" };
+      const diff = Number(prev) - curr;
+      if (diff > 0) return { text: `▲${diff}`, col: "#4ade80" };
+      if (diff < 0) return { text: `▼${Math.abs(diff)}`, col: "#fb7185" };
+      return { text: "—", col: "#64748b" };
+    }
+
+    function shortHighlight(s) {
+      const bits = [];
+      if (s.lihkg_1001 > 0) bits.push(`連登 ${s.lihkg_1001}個1001爆Post`);
+      else if (s.lihkg_replies_7d >= 100) bits.push(`連登 ${s.lihkg_replies_7d}覆`);
+      if (s.yt_views_7d >= 100000) bits.push(`YouTube ${fmtNum(s.yt_views_7d)}`);
+      if (bits.length < 2 && s.wiki_yue_7d >= 600) bits.push(`粵語維基 ${fmtNum(s.wiki_yue_7d)}`);
+      if (bits.length < 2 && s.news_articles_7d >= 20) bits.push(`港媒 ${s.news_articles_7d}篇`);
+      return bits.slice(0, 2).join(" · ") || `${s.category} · ${s.timeslot}`;
+    }
+
+    function computeShows() {
+      const list = payload.shows || [];
+      const zhN = logNorm(list.map(s => s.wiki_zh_7d || 0));
+      const yueN = logNorm(list.map(s => s.wiki_yue_7d || 0));
+      const nvN = logNorm(list.map(s => s.news_articles_7d || 0));
+      const nsN = logNorm(list.map(s => s.news_sources_7d || 0));
+      const yvN = logNorm(list.map(s => s.yt_views_7d || 0));
+      const ycN = logNorm(list.map(s => s.yt_videos_7d || 0));
+      const lpN = logNorm(list.map(s => s.lihkg_posts_7d || 0));
+      const lrN = logNorm(list.map(s => s.lihkg_replies_7d || 0));
+      const lvN = logNorm(list.map(s => s.lihkg_votes_7d || 0));
+
+      const exLong = document.getElementById("exclude-long").checked;
+      return list.map((s, i) => {
+        const score_wiki = Math.round((yueN[i] * 0.55 + zhN[i] * 0.45) * 10) / 10;
+        const score_news = Math.round((nvN[i] * 0.55 + nsN[i] * 0.45) * 10) / 10;
+        const score_yt = Math.round((yvN[i] * 0.75 + ycN[i] * 0.25) * 10) / 10;
+        const score_lihkg = Math.round((lrN[i] * 0.45 + lpN[i] * 0.35 + lvN[i] * 0.20) * 10) / 10;
+        const score = Math.round((score_yt * 0.30 + score_news * 0.25 + score_wiki * 0.20 + score_lihkg * 0.25) * 10) / 10;
+        return { ...s, score_wiki, score_news, score_yt, score_lihkg, total_score: score };
+      })
+      .filter(s => state.cat === "all" || s.category === state.cat)
+      .filter(s => state.st === "all" || s.station === state.st)
+      .filter(s => !exLong || !s.is_long_running)
+      .sort((a, b) => b.total_score - a.total_score);
+    }
+
+    function detailHTML(s) {
+      const st = PAL[s.station] || PAL["TVB"];
+      const ytLink = s.yt_top_video && s.yt_top_video.url
+        ? `<a href="${s.yt_top_video.url}" target="_blank" rel="noopener" style="color:${st.text};text-decoration:underline;">${s.yt_top_video.title}（${fmtNum(s.yt_top_video.views)}）</a>`
+        : "近 7 日暫無高觀看相關片段";
+      return `
+        <div class="detail-box">
+          <div class="d-card">
+            <div class="d-head"><span>▶️ YouTube 7日</span><span class="mono">${s.score_yt}分</span></div>
+            <div class="d-val mono">${fmtNum(s.yt_views_7d)} 次觀看</div>
+            <div class="bar-bg"><div class="bar-fg" style="width:${s.score_yt}%;background:${st.solid};"></div></div>
+            <div class="d-sub">最熱片：${ytLink}</div>
+          </div>
+          <div class="d-card">
+            <div class="d-head"><span>💬 連登 7日討論</span><span class="mono">${s.score_lihkg}分</span></div>
+            <div class="d-val mono">${s.lihkg_posts_7d || 0} 帖 · ${(s.lihkg_replies_7d || 0).toLocaleString()} 回覆</div>
+            <div class="bar-bg"><div class="bar-fg" style="width:${s.score_lihkg}%;background:${st.solid};"></div></div>
+            <div class="d-sub">${s.lihkg_top_thread || "近 7 日公開搜尋紀錄"}</div>
+          </div>
+          <div class="d-card">
+            <div class="d-head"><span>📰 香港新聞 7日</span><span class="mono">${s.score_news}分</span></div>
+            <div class="d-val mono">${s.news_articles_7d || 0} 篇（${s.news_sources_7d || 0} 媒體）</div>
+            <div class="bar-bg"><div class="bar-fg" style="width:${s.score_news}%;background:${st.solid};"></div></div>
+            <div class="d-sub">${(s.top_headlines && s.top_headlines[0]) || "本週無主要娛樂報道"}</div>
+          </div>
+          <div class="d-card">
+            <div class="d-head"><span>📖 中／粵維基 7日</span><span class="mono">${s.score_wiki}分</span></div>
+            <div class="d-val mono">${(s.wiki_total_7d || 0).toLocaleString()} 次瀏覽</div>
+            <div class="bar-bg"><div class="bar-fg" style="width:${s.score_wiki}%;background:${st.solid};"></div></div>
+            <div class="d-sub">中文 ${(s.wiki_zh_7d||0).toLocaleString()} / 粵語 ${(s.wiki_yue_7d||0).toLocaleString()}${typeof s.wiki_wow_pct === "number" ? `（週變 ${s.wiki_wow_pct > 0 ? "+" : ""}${s.wiki_wow_pct}%）` : ""}</div>
+          </div>
+        </div>`;
+    }
+
+    function toggleOpen(id) {
+      state.openId = state.openId === id ? null : id;
+      render();
+    }
+
+    function setCat(c) {
+      state.cat = c;
+      ["all", "劇集", "綜藝資訊"].forEach(k => document.getElementById(`cat-${k}`).classList.toggle("active", k === c));
+      render();
+    }
+
+    function setSt(s) {
+      state.st = s;
+      ["all", "TVB", "ViuTV", "HOY TV"].forEach(k => document.getElementById(`st-${k}`).classList.toggle("active", k === s));
+      render();
+    }
+
+    function render() {
+      const ranked = computeShows();
+
+      // Station share across current view
+      const sums = { "TVB": 0, "ViuTV": 0, "HOY TV": 0 };
+      ranked.forEach(s => { if (sums[s.station] !== undefined) sums[s.station] += s.total_score; });
+      const total = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+      document.getElementById("share-track").innerHTML = ["TVB", "ViuTV", "HOY TV"]
+        .filter(k => sums[k] > 0)
+        .map(k => `<div class="share-seg" style="width:${(sums[k]/total*100).toFixed(1)}%;background:${PAL[k].solid};"></div>`)
+        .join("");
+      document.getElementById("share-legend").innerHTML = ["TVB", "ViuTV", "HOY TV"]
+        .map(k => `<span><span class="dot" style="background:${PAL[k].solid}"></span>${k} ${(sums[k]/total*100).toFixed(1)}%</span>`)
+        .join("");
+
+      const showPodium = ranked.length >= 3 && state.st === "all";
+      document.getElementById("podium-section").classList.toggle("hidden", !showPodium);
+      document.getElementById("list-label").textContent = showPodium ? "RANK 04+ · 完整話題榜單" : `RANKING · 共 ${ranked.length} 個節目`;
+
+      if (showPodium) {
+        const s1 = ranked[0], st1 = PAL[s1.station] || PAL["TVB"], d1 = getDelta(1, s1.prev_rank);
+        document.getElementById("podium-top1").innerHTML = `
+          <div style="margin-bottom:14px;">
+            <div class="podium-1" style="border-color:${st1.solid};margin-bottom:0;" onclick="toggleOpen('${s1.id}')">
+              <div class="podium-1-rank" style="background:${st1.soft};">
+                <div class="podium-1-num mono" style="color:${st1.text};">01</div>
+                <div class="delta mono" style="color:${d1.col};margin-top:4px;">${d1.text}</div>
+              </div>
+              <div class="podium-1-body">
+                <div>
+                  <span class="st-pill" style="background:${st1.solid};color:${st1.onSolid};">${s1.station}</span>
+                  <span style="font-size:12px;color:var(--muted);margin-left:8px;">${s1.category} · ${s1.timeslot}</span>
+                </div>
+                <h2 class="podium-1-title">${s1.title}</h2>
+                <div style="font-size:13px;color:var(--muted);">${shortHighlight(s1)}</div>
+              </div>
+              <div class="podium-1-score">
+                <div class="score-big mono">${s1.total_score.toFixed(1)}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${state.openId === s1.id ? "▲ 收合明細" : "▼ 公開數據"}</div>
+              </div>
+            </div>
+            ${state.openId === s1.id ? `<div style="border:1px solid var(--border);border-top:none;border-radius:0 0 16px 16px;overflow:hidden;">${detailHTML(s1)}</div>` : ""}
+          </div>`;
+
+        document.getElementById("podium-top23").innerHTML = [ranked[1], ranked[2]].map((s, idx) => {
+          const rank = idx + 2, st = PAL[s.station] || PAL["TVB"], d = getDelta(rank, s.prev_rank);
+          return `
+            <div class="p-card" onclick="toggleOpen('${s.id}')">
+              <div class="p-card-top" style="background:${st.solid};"></div>
+              <div class="p-card-in">
+                <div class="p-card-head">
+                  <div style="display:flex;align-items:baseline;gap:8px;">
+                    <span class="mono" style="font-size:26px;font-weight:900;color:${st.text};">0${rank}</span>
+                    <span class="delta mono" style="color:${d.col};">${d.text}</span>
+                  </div>
+                  <span class="st-pill" style="background:${st.soft};color:${st.text};">${s.station}</span>
+                </div>
+                <h3 class="p-card-title">${s.title}</h3>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">${shortHighlight(s)}</div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;">
+                  <div><span class="mono" style="font-size:26px;font-weight:900;">${s.total_score.toFixed(1)}</span> <span style="font-size:12px;color:var(--muted);">綜合指數</span></div>
+                  <span style="font-size:12px;color:var(--muted);">${state.openId === s.id ? "▲ 收合" : "▼ 明細"}</span>
+                </div>
+              </div>
+              ${state.openId === s.id ? detailHTML(s) : ""}
+            </div>`;
+        }).join("");
+      }
+
+      const rest = showPodium ? ranked.slice(3) : ranked;
+      const startRank = showPodium ? 4 : 1;
+      document.getElementById("rank-list").innerHTML = rest.map((s, idx) => {
+        const rank = startRank + idx, st = PAL[s.station] || PAL["TVB"], d = getDelta(rank, s.prev_rank);
+        return `
+          <div class="row-wrap">
+            <div class="row-main" onclick="toggleOpen('${s.id}')">
+              <div class="row-accent" style="background:${st.solid};"></div>
+              <div class="row-rank">
+                <div class="row-rank-n mono">${String(rank).padStart(2, "0")}</div>
+                <div class="delta mono" style="color:${d.col};">${d.text}</div>
+              </div>
+              <div class="row-info">
+                <div class="row-title-line">
+                  <span class="st-pill" style="background:${st.soft};color:${st.text};">${s.station}</span>
+                  <span class="row-title">${s.title}</span>
+                  ${s.is_long_running ? '<span style="font-size:11px;color:var(--muted);border:1px solid var(--border);padding:1px 6px;border-radius:4px;">長青</span>' : ''}
+                </div>
+                <div class="row-meta">${shortHighlight(s)}</div>
+              </div>
+              <div class="row-score">
+                <div class="row-score-v mono">${s.total_score.toFixed(1)}</div>
+                <div class="row-hint">${state.openId === s.id ? "▲ 收合" : "▼ 明細"}</div>
+              </div>
+            </div>
+            ${state.openId === s.id ? detailHTML(s) : ""}
+          </div>`;
+      }).join("");
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("./data/latest.json?t=" + Date.now());
+        if (res.ok) payload = await res.json();
+      } catch (_) {}
+      document.getElementById("week-badge").textContent = `${payload.week_label || "2026年第49週"} · ${payload.date_range || ""}`;
+      if (payload.generated_at) document.getElementById("updated-time").textContent = `最近更新：${payload.generated_at}`;
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
