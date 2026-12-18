@@ -1,5 +1,5 @@
 {
-  "updated_note": "2026 W50 (12.07-12.13) 創刊號名單｜每週若有新劇／新綜藝開播或播完，只需在 GitHub 直接編輯此名單增刪節目即可",
+  "updated_note": "2026 W51 (12.14-12.20) ISSUE 01 創刊名單｜新增《警是個大佬》《悠長假期》《高質旅行再包膠》，移除已播完節目",
   "shows": [
     {
       "id": "scoop_tvb",
@@ -30,18 +30,18 @@
       "aliases": ["三代同糖", "愛·回家", "愛回家"]
     },
     {
-      "id": "war_of_roses_tvb",
-      "title": "玫瑰戰爭",
+      "id": "mission_possessable_tvb",
+      "title": "警是個大佬",
       "station": "TVB",
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 20:30",
-      "zh_wiki": ["玫瑰戰爭_(無綫電視劇)", "玫瑰戰爭"],
-      "yue_wiki": ["玫瑰戰爭_(無綫電視劇)", "玫瑰戰爭"],
-      "news_query": "玫瑰戰爭 TVB",
-      "yt_query": "玫瑰戰爭 TVB",
-      "lihkg_query": "玫瑰戰爭",
-      "aliases": ["玫瑰戰爭", "玫瑰战争"]
+      "zh_wiki": ["警是個大佬"],
+      "yue_wiki": ["警是個大佬"],
+      "news_query": "警是個大佬",
+      "yt_query": "警是個大佬 TVB",
+      "lihkg_query": "警是個大佬",
+      "aliases": ["警是個大佬", "警是个大佬"]
     },
     {
       "id": "couples_tabloid2_tvb",
@@ -128,32 +128,32 @@
       "aliases": ["離婚解決組", "絕佳的解決士"]
     },
     {
-      "id": "bonus_leveling_viu",
-      "title": "輪盤遊戲",
+      "id": "long_vacation_viu",
+      "title": "悠長假期",
       "station": "ViuTV",
-      "category": "綜藝資訊",
+      "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 21:30",
-      "zh_wiki": ["輪盤遊戲_(電視節目)", "輪盤遊戲"],
-      "yue_wiki": ["輪盤遊戲"],
-      "news_query": "輪盤遊戲 ViuTV",
-      "yt_query": "輪盤遊戲 ViuTV",
-      "lihkg_query": "輪盤遊戲",
-      "aliases": ["輪盤遊戲", "Bonus Leveling"]
+      "zh_wiki": ["悠長假期_(香港電視劇)"],
+      "yue_wiki": ["悠長假期_(ViuTV)"],
+      "news_query": "悠長假期 ViuTV",
+      "yt_query": "悠長假期 ViuTV",
+      "lihkg_query": "悠長假期",
+      "aliases": ["悠長假期", "悠长假期", "Long Vacation"]
     },
     {
-      "id": "late_night_foodie_viu",
-      "title": "收夜的美食家",
+      "id": "high_quality_travel_viu",
+      "title": "高質旅行再包膠",
       "station": "ViuTV",
       "category": "綜藝資訊",
       "is_long_running": false,
       "timeslot": "一至五 22:30",
-      "zh_wiki": ["收夜的美食家"],
-      "yue_wiki": ["收夜的美食家"],
-      "news_query": "收夜的美食家",
-      "yt_query": "收夜的美食家 ViuTV",
-      "lihkg_query": "收夜的美食家",
-      "aliases": ["收夜的美食家"]
+      "zh_wiki": ["高質旅行再包膠"],
+      "yue_wiki": ["高質旅行再包膠"],
+      "news_query": "高質旅行再包膠",
+      "yt_query": "高質旅行再包膠 ViuTV",
+      "lihkg_query": "高質旅行再包膠",
+      "aliases": ["高質旅行再包膠"]
     },
     {
       "id": "talker_viu",
