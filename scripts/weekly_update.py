@@ -7,9 +7,10 @@ Collects 4 automated public pillars across TVB, ViuTV, and HOY TV:
   1. Wikimedia Pageviews API (zh.wikipedia + zh-yue.wikipedia) for current & previous 7 days
   2. Google News HK RSS (zh-HK) for 7-day article count, unique HK outlets, & top headlines
   3. YouTube 7-Day Public Search (alias-matched video count, top-10 views, & top video)
-  4. LIHKG Public Search API (polite 18-second interval + 429 retry for 7-day threads, replies, & 1001 burst count)
+  4. LIHKG Public Category Pool API (影視台 cat 11 + 娛樂台 cat 7, fair across all 3 stations with ongoing mega-thread proration)
 
-Includes same-week protection so re-running within the same ISO week never overwrites prev_rank.
+Automatically compares with previous data/latest.json to compute prev_rank (▲/▼/NEW/—),
+archives each week to data/history/YYYY-WXX.json, and writes data/latest.json.
 """
 
 import json
@@ -37,12 +38,15 @@ BROWSER_HEADERS = {
     "Accept-Language": "zh-HK,zh-TW;q=0.9,zh;q=0.8",
 }
 
-LIHKG_DELAY_SEC = float(os.environ.get("LIHKG_DELAY_SEC", "18"))
+LIHKG_POOL_DELAY_SEC = float(os.environ.get("LIHKG_POOL_DELAY_SEC", "5.0"))
 
 
 def get_week_window(now_hkt: datetime) -> dict:
+    """Calculate the most recent completed Mon-Sun week window (in HKT)."""
+    # Find most recent Sunday <= today
     days_since_sun = (now_hkt.weekday() + 1) % 7
     if days_since_sun == 0:
+        # Running on Sunday -> use previous Mon-Sun unless evening
         end_dt = now_hkt if now_hkt.hour >= 22 else now_hkt - timedelta(days=7)
     else:
         end_dt = now_hkt - timedelta(days=days_since_sun)
@@ -61,7 +65,7 @@ def get_week_window(now_hkt: datetime) -> dict:
         "prev_start_str": prev_start_dt.strftime("%Y%m%d"),
         "prev_end_str": prev_end_dt.strftime("%Y%m%d"),
         "start_ts": int(start_dt.timestamp()),
-        "end_ts": int((end_dt + timedelta(hours=12)).timestamp()),
+        "end_ts": int((end_dt + timedelta(hours=12)).timestamp()),  # small buffer for late Sunday night live threads
     }
 
 
@@ -72,7 +76,7 @@ def fetch_wiki_views(project: str, titles: list[str], start_str: str, end_str: s
             f"https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/"
             f"{project}/all-access/user/{encoded}/daily/{start_str}/{end_str}"
         )
-        for _ in range(2):
+        for attempt in range(2):
             try:
                 req = urllib.request.Request(url, headers=WIKI_HEADERS)
                 with urllib.request.urlopen(req, timeout=12) as resp:
@@ -175,80 +179,129 @@ def fetch_yt_week_stats(query: str, aliases: list[str]) -> dict:
     return {"yt_videos_7d": 0, "yt_views_7d": 0, "yt_top_video": None}
 
 
-def fetch_lihkg_7d(query: str, aliases: list[str], start_ts: int, end_ts: int) -> dict:
-    aliases_lower = [a.lower() for a in aliases]
-    url = (
-        "https://lihkg.com/api_v2/thread/search?q="
-        + urllib.parse.quote(query)
-        + "&page=1&count=30&sort=desc_create_time&type=thread"
-    )
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(
-                url,
-                headers={"User-Agent": BROWSER_HEADERS["User-Agent"], "Referer": "https://lihkg.com/search"},
-            )
-            with urllib.request.urlopen(req, timeout=14) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            items = data.get("response", {}).get("items", [])
-            posts_7d = 0
-            replies_7d = 0
-            votes_7d = 0
-            burst_1001 = 0
-            top_threads = []
-            seen = set()
+def fetch_lihkg_pool(start_ts: int) -> tuple[list[dict], bool]:
+    """Fetch recent active threads from LIHKG TV/Film (cat 11) + Entertainment (cat 7) in ~7 polite calls.
+    Avoids per-show /search HTTP 429 blocks so all 3 stations (TVB, ViuTV, HOY TV) are measured fairly."""
+    categories = [
+        (11, 7, "影視台"),
+        (7, 2, "娛樂台"),
+    ]
+    threads_by_id: dict[str, dict] = {}
+    any_ok = False
 
-            for it in items:
-                tid = it.get("thread_id")
-                ct = int(it.get("create_time", 0))
-                if not tid or tid in seen:
-                    continue
-                title = it.get("title", "")
-                if not any(a in title.lower() for a in aliases_lower):
-                    continue
-                if start_ts <= ct <= end_ts:
-                    seen.add(tid)
-                    rep = int(it.get("no_of_reply", 0))
-                    like = int(it.get("like_count", 0))
-                    dislike = int(it.get("dislike_count", 0))
-                    posts_7d += 1
-                    replies_7d += rep
-                    votes_7d += like + dislike
-                    if rep >= 1000:
-                        burst_1001 += 1
-                    top_threads.append({"title": title, "replies": rep, "likes": like})
-
-            top_threads.sort(key=lambda x: (x["replies"], x["likes"]), reverse=True)
-            top_desc = (
-                f"{top_threads[0]['title']}（{top_threads[0]['replies']}回覆）"
-                if top_threads
-                else "近 7 日暫無新開討論帖"
-            )
-            return {
-                "lihkg_posts_7d": posts_7d,
-                "lihkg_replies_7d": replies_7d,
-                "lihkg_votes_7d": votes_7d,
-                "lihkg_1001": burst_1001,
-                "lihkg_live": True,
-                "lihkg_top_thread": top_desc,
-            }
-        except urllib.error.HTTPError as e:
-            if e.code == 429:
-                wait_s = 35 * (attempt + 1)
-                print(f"  [LIHKG 429] Rate limited on '{query}', waiting {wait_s}s...")
-                time.sleep(wait_s)
-            else:
+    for cat_id, max_pages, cname in categories:
+        for page in range(1, max_pages + 1):
+            url = f"https://lihkg.com/api_v2/thread/category?cat_id={cat_id}&page={page}&count=60&type=now"
+            fetched = False
+            for attempt in range(3):
+                try:
+                    req = urllib.request.Request(
+                        url,
+                        headers={
+                            "User-Agent": BROWSER_HEADERS["User-Agent"],
+                            "Referer": f"https://lihkg.com/category/{cat_id}",
+                        },
+                    )
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    items = data.get("response", {}).get("items", [])
+                    any_ok = True
+                    fetched = True
+                    if not items:
+                        fetched = False
+                        break
+                    for it in items:
+                        tid = str(it.get("thread_id") or "")
+                        if tid and tid not in threads_by_id:
+                            threads_by_id[tid] = it
+                    oldest_reply = int(items[-1].get("last_reply_time", 0))
+                    if oldest_reply < start_ts:
+                        print(f"  [LIHKG {cname}] reached 7d window at page {page} ({len(threads_by_id)} unique threads)")
+                        fetched = False  # signal stop paging this category
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code == 429:
+                        wait_s = 30 * (attempt + 1)
+                        print(f"  [LIHKG 429] cat={cat_id} page={page}, waiting {wait_s}s...")
+                        time.sleep(wait_s)
+                    else:
+                        print(f"  [LIHKG HTTP {e.code}] cat={cat_id} page={page}")
+                        break
+                except Exception as e:
+                    print(f"  [LIHKG ERR] cat={cat_id} page={page}: {e}")
+                    time.sleep(5)
+            time.sleep(LIHKG_POOL_DELAY_SEC)
+            if not fetched:
                 break
-        except Exception:
-            time.sleep(5)
 
+    print(f"  [LIHKG Pool] Collected {len(threads_by_id)} unique threads (ok={any_ok})")
+    return list(threads_by_id.values()), any_ok
+
+
+def match_lihkg_from_pool(pool: list[dict], pool_ok: bool, aliases: list[str], start_ts: int, end_ts: int) -> dict:
+    """Match both newly created threads AND active ongoing mega-threads for a show."""
+    if not pool_ok:
+        return {
+            "lihkg_posts_7d": 0,
+            "lihkg_replies_7d": 0,
+            "lihkg_votes_7d": 0,
+            "lihkg_1001": 0,
+            "lihkg_live": False,
+            "lihkg_top_thread": "本輪連登伺服器暫時繁忙",
+        }
+
+    aliases_lower = [a.lower() for a in aliases]
+    posts_7d = 0
+    replies_7d = 0
+    votes_7d = 0
+    burst_1001 = 0
+    top_threads = []
+
+    for it in pool:
+        title = it.get("title", "")
+        if not any(a in title.lower() for a in aliases_lower):
+            continue
+        ct = int(it.get("create_time", 0))
+        lrt = int(it.get("last_reply_time", 0))
+        # Active during target week: existed by end_ts AND received replies on/after start_ts
+        if lrt < start_ts or ct > end_ts:
+            continue
+
+        rep = int(it.get("no_of_reply", 0))
+        like = int(it.get("like_count", 0))
+        dislike = int(it.get("dislike_count", 0))
+
+        # Prorate older ongoing mega-threads fairly so new 7-day bursts aren't drowned out
+        if ct >= start_ts:
+            weight = 1.0
+            if rep >= 1000:
+                burst_1001 += 1
+        else:
+            age_days = max(7.0, (end_ts - ct) / 86400.0)
+            weight = min(1.0, 7.0 / age_days)
+
+        posts_7d += 1
+        replies_7d += int(round(rep * weight))
+        votes_7d += int(round((like + dislike) * weight))
+        top_threads.append({
+            "title": title,
+            "replies": rep,
+            "likes": like,
+        })
+
+    top_threads.sort(key=lambda x: (x["replies"], x["likes"]), reverse=True)
+    top_desc = (
+        f"{top_threads[0]['title']}（{top_threads[0]['replies']}回覆）"
+        if top_threads
+        else "本週暫無活躍討論帖"
+    )
     return {
-        "lihkg_posts_7d": 0,
-        "lihkg_replies_7d": 0,
-        "lihkg_votes_7d": 0,
-        "lihkg_1001": 0,
-        "lihkg_live": False,
-        "lihkg_top_thread": "本輪連登查詢受限，可於工作室微調",
+        "lihkg_posts_7d": posts_7d,
+        "lihkg_replies_7d": replies_7d,
+        "lihkg_votes_7d": votes_7d,
+        "lihkg_1001": burst_1001,
+        "lihkg_live": True,
+        "lihkg_top_thread": top_desc,
     }
 
 
@@ -282,6 +335,10 @@ def main():
     prev_ranks = load_previous_ranks(win["iso_key"])
 
     print(f"=== HK TV INDEX Weekly Collector | {win['week_label']} ({win['date_range']}) ===")
+    print("Step 1: Fetching shared LIHKG TV/Entertainment thread pool (fair across all 3 stations)...")
+    lihkg_pool, lihkg_ok = fetch_lihkg_pool(win["start_ts"])
+
+    print("\nStep 2: Collecting Wiki + HK News + YouTube + matching LIHKG per show...")
     results = []
 
     for idx, s in enumerate(roster):
@@ -296,7 +353,7 @@ def main():
 
         news = fetch_gnews_hk(s["news_query"])
         yt = fetch_yt_week_stats(s["yt_query"], s["aliases"])
-        lihkg = fetch_lihkg_7d(s.get("lihkg_query", s["title"]), s["aliases"], win["start_ts"], win["end_ts"])
+        lihkg = match_lihkg_from_pool(lihkg_pool, lihkg_ok, s["aliases"], win["start_ts"], win["end_ts"])
 
         rec = {
             "id": s["id"],
@@ -313,6 +370,7 @@ def main():
             **news,
             **yt,
             **lihkg,
+            # Threads semi-auto fields (filled in 3 mins by user inside web Studio)
             "threads_top_likes": 0,
             "threads_tier": 0,
             "threads_tag": "",
@@ -324,8 +382,9 @@ def main():
             f"Wiki={wiki_curr:5d}(粵{yue_curr}) | LIHKG={rec['lihkg_posts_7d']:2d}帖/{rec['lihkg_replies_7d']:4d}覆"
         )
         if idx < len(roster) - 1:
-            time.sleep(LIHKG_DELAY_SEC)
+            time.sleep(1.5)
 
+    # Normalize & compute 4-pillar automated score
     zh_n = log_minmax_normalize([r["wiki_zh_7d"] for r in results])
     yue_n = log_minmax_normalize([r["wiki_yue_7d"] for r in results])
     nv_n = log_minmax_normalize([r["news_articles_7d"] for r in results])
