@@ -1,11 +1,31 @@
-name: Weekly HK TV Buzz Index Update
+name: Weekly HK TV Buzz Index Update & Auto-Publish
 
 on:
   schedule:
-    # Every Monday at 08:30 HKT (00:30 UTC)
+    # Every Monday at 08:30 HKT (00:30 UTC): collect data + auto-schedule 3 platforms for 20:30 HKT
     - cron: "30 0 * * 1"
   workflow_dispatch:
-    # Allows clicking "Run workflow" manually anytime in GitHub browser
+    inputs:
+      publish_mode:
+        description: "社交平台發布模式（手動測試建議用 draft 草稿）"
+        required: true
+        default: "draft"
+        type: choice
+        options:
+          - draft
+          - schedule
+          - now
+          - skip
+      issue_label:
+        description: "自訂期數標頭（留空自動計算，例如 TV BUZZ INDEX · ISSUE 01）"
+        required: false
+        default: ""
+        type: string
+      force_republish:
+        description: "如本週已排程過，強制重新發送到 Buffer"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -25,15 +45,48 @@ jobs:
       - name: Run 4-pillar public data collector (YT + News + Wiki + LIHKG)
         run: python3 scripts/weekly_update.py
 
-      - name: Commit updated weekly dataset
+      - name: Install Traditional Chinese fonts & Playwright Chromium
+        if: ${{ github.event_name == 'schedule' || inputs.publish_mode != 'skip' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          pip install playwright
+          playwright install chromium
+
+      - name: Render 3 STYLE D cards & auto-schedule FB + IG + Threads via Buffer
+        if: ${{ github.event_name == 'schedule' || inputs.publish_mode != 'skip' }}
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          INPUT_PUBLISH_MODE: ${{ inputs.publish_mode }}
+          INPUT_ISSUE_LABEL: ${{ inputs.issue_label }}
+          INPUT_FORCE: ${{ inputs.force_republish }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            MODE="schedule"
+          else
+            MODE="${INPUT_PUBLISH_MODE:-draft}"
+          fi
+
+          ARGS=(--mode "$MODE" --auto-schedule-hkt "20:30" --data data/latest.json)
+          if [ -n "$INPUT_ISSUE_LABEL" ]; then
+            ARGS+=(--issue "$INPUT_ISSUE_LABEL")
+          fi
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS+=(--force)
+          fi
+
+          python3 scripts/publish_buffer.py "${ARGS[@]}"
+
+      - name: Commit updated dataset, rendered cards & publish log
         run: |
           git config user.name "HK TV Index Bot"
           git config user.email "actions@github.com"
           git add data/latest.json data/history/
+          [ -f data/published_weeks.json ] && git add data/published_weeks.json || true
+          [ -d cards ] && git add cards/ || true
           if git diff --staged --quiet; then
-            echo "No data changes to commit."
+            echo "No changes to commit."
           else
-            git commit -m "chore: update weekly HK TV Buzz Index data ($(date +'%Y-%m-%d'))"
+            git commit -m "chore: weekly HK TV Buzz Index update & cards ($(date +'%Y-%m-%d'))"
             git push
           fi
-
