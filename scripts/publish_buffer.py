@@ -306,7 +306,7 @@ def build_captions(payload: dict, ranked: list[dict], issue_tag: str, is_test: b
     )
 
     return {
-        "threads": {"text": threads_text, "reply": threads_reply, "topic": "香港電視"},
+        "threads": {"text": threads_text, "reply": threads_reply, "topic": re.sub(r"[^\w\u4e00-\u9fff\s]+", "", top1_title).strip() or "香港電視"},
         "instagram": {"text": ig_text},
         "facebook": {"text": fb_text},
     }
