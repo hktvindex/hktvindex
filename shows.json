@@ -1,5 +1,5 @@
 {
-  "updated_note": "2026 W51 (12.14-12.20) ISSUE 01 創刊名單｜新增《警是個大佬》《悠長假期》《高質旅行再包膠》，移除已播完節目",
+  "updated_note": "2026 W53 (12.28-01.03) ISSUE 03 名單｜移除已結局《女神配對計劃2》，新增 HOY TV《電視大翻生》及 TVB《一周星星》",
   "shows": [
     {
       "id": "scoop_tvb",
@@ -8,12 +8,19 @@
       "category": "綜藝資訊",
       "is_long_running": true,
       "timeslot": "一至日 19:30",
-      "zh_wiki": ["東張西望"],
-      "yue_wiki": ["東張西望"],
+      "zh_wiki": [
+        "東張西望"
+      ],
+      "yue_wiki": [
+        "東張西望"
+      ],
       "news_query": "東張西望",
       "yt_query": "東張西望",
       "lihkg_query": "東張西望",
-      "aliases": ["東張西望", "東張"]
+      "aliases": [
+        "東張西望",
+        "東張"
+      ]
     },
     {
       "id": "come_home_love_tvb",
@@ -22,12 +29,20 @@
       "category": "劇集",
       "is_long_running": true,
       "timeslot": "一至五 20:00",
-      "zh_wiki": ["愛·回家之三代同糖"],
-      "yue_wiki": ["愛·回家之三代同糖"],
+      "zh_wiki": [
+        "愛·回家之三代同糖"
+      ],
+      "yue_wiki": [
+        "愛·回家之三代同糖"
+      ],
       "news_query": "三代同糖",
       "yt_query": "三代同糖 TVB",
       "lihkg_query": "三代同糖",
-      "aliases": ["三代同糖", "愛·回家", "愛回家"]
+      "aliases": [
+        "三代同糖",
+        "愛·回家",
+        "愛回家"
+      ]
     },
     {
       "id": "mission_possessable_tvb",
@@ -36,12 +51,19 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 20:30",
-      "zh_wiki": ["警是個大佬"],
-      "yue_wiki": ["警是個大佬"],
+      "zh_wiki": [
+        "警是個大佬"
+      ],
+      "yue_wiki": [
+        "警是個大佬"
+      ],
       "news_query": "警是個大佬",
       "yt_query": "警是個大佬 TVB",
       "lihkg_query": "警是個大佬",
-      "aliases": ["警是個大佬", "警是个大佬"]
+      "aliases": [
+        "警是個大佬",
+        "警是个大佬"
+      ]
     },
     {
       "id": "couples_tabloid2_tvb",
@@ -50,12 +72,21 @@
       "category": "綜藝資訊",
       "is_long_running": false,
       "timeslot": "一至五 21:30",
-      "zh_wiki": ["夫妻肺片_(電視節目)", "夫妻肺片2"],
-      "yue_wiki": ["夫妻肺片_(電視節目)", "夫妻肺片2"],
+      "zh_wiki": [
+        "夫妻肺片_(電視節目)",
+        "夫妻肺片2"
+      ],
+      "yue_wiki": [
+        "夫妻肺片_(電視節目)",
+        "夫妻肺片2"
+      ],
       "news_query": "夫妻肺片2",
       "yt_query": "夫妻肺片2 TVB",
       "lihkg_query": "夫妻肺片",
-      "aliases": ["夫妻肺片2", "夫妻肺片"]
+      "aliases": [
+        "夫妻肺片2",
+        "夫妻肺片"
+      ]
     },
     {
       "id": "lan_xiang_ru_gu_tvb",
@@ -64,12 +95,19 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 22:00",
-      "zh_wiki": ["蘭香如故"],
-      "yue_wiki": ["蘭香如故"],
+      "zh_wiki": [
+        "蘭香如故"
+      ],
+      "yue_wiki": [
+        "蘭香如故"
+      ],
       "news_query": "蘭香如故",
       "yt_query": "蘭香如故 TVB",
       "lihkg_query": "蘭香如故",
-      "aliases": ["蘭香如故", "兰香如故"]
+      "aliases": [
+        "蘭香如故",
+        "兰香如故"
+      ]
     },
     {
       "id": "oh_no_missing_tvb",
@@ -78,26 +116,39 @@
       "category": "綜藝資訊",
       "is_long_running": false,
       "timeslot": "週日 20:00",
-      "zh_wiki": ["弊傢伙！有嘢唔見咗！"],
-      "yue_wiki": ["弊傢伙！有嘢唔見咗！"],
+      "zh_wiki": [
+        "弊傢伙！有嘢唔見咗！"
+      ],
+      "yue_wiki": [
+        "弊傢伙！有嘢唔見咗！"
+      ],
       "news_query": "弊傢伙 有嘢唔見咗 TVB",
       "yt_query": "弊傢伙 有嘢唔見咗 TVB",
       "lihkg_query": "有嘢唔見咗",
-      "aliases": ["有嘢唔見咗", "弊傢伙"]
+      "aliases": [
+        "有嘢唔見咗",
+        "弊傢伙"
+      ]
     },
     {
-      "id": "goddess_match_tvb",
-      "title": "女神配對計劃2",
+      "id": "star_weekly_tvb",
+      "title": "一周星星",
       "station": "TVB",
       "category": "綜藝資訊",
-      "is_long_running": false,
-      "timeslot": "週日 21:00",
-      "zh_wiki": ["女神配對計劃2", "女神配對計劃"],
-      "yue_wiki": ["女神配對計劃2", "女神配對計劃"],
-      "news_query": "女神配對計劃",
-      "yt_query": "女神配對計劃2 TVB",
-      "lihkg_query": "女神配對計劃",
-      "aliases": ["女神配對計劃", "女神配對"]
+      "is_long_running": true,
+      "timeslot": "週日 22:00",
+      "zh_wiki": [
+        "一周星星"
+      ],
+      "yue_wiki": [
+        "一周星星"
+      ],
+      "news_query": "\"一周星星\" TVB",
+      "yt_query": "一周星星 TVB",
+      "aliases": [
+        "一周星星",
+        "Star Weekly"
+      ]
     },
     {
       "id": "loves_ambition_viu",
@@ -106,12 +157,19 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 20:00",
-      "zh_wiki": ["許我耀眼"],
-      "yue_wiki": ["許我耀眼"],
+      "zh_wiki": [
+        "許我耀眼"
+      ],
+      "yue_wiki": [
+        "許我耀眼"
+      ],
       "news_query": "許我耀眼 ViuTV",
       "yt_query": "許我耀眼 ViuTV",
       "lihkg_query": "許我耀眼",
-      "aliases": ["許我耀眼", "许我耀眼"]
+      "aliases": [
+        "許我耀眼",
+        "许我耀眼"
+      ]
     },
     {
       "id": "queen_of_divorce_viu",
@@ -120,12 +178,21 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 20:30",
-      "zh_wiki": ["絕佳的解決士", "離婚解決組"],
-      "yue_wiki": ["離婚解決組", "絕佳的解決士"],
+      "zh_wiki": [
+        "絕佳的解決士",
+        "離婚解決組"
+      ],
+      "yue_wiki": [
+        "離婚解決組",
+        "絕佳的解決士"
+      ],
       "news_query": "離婚解決組",
       "yt_query": "離婚解決組 ViuTV",
       "lihkg_query": "離婚解決組",
-      "aliases": ["離婚解決組", "絕佳的解決士"]
+      "aliases": [
+        "離婚解決組",
+        "絕佳的解決士"
+      ]
     },
     {
       "id": "long_vacation_viu",
@@ -134,12 +201,20 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 21:30",
-      "zh_wiki": ["悠長假期_(香港電視劇)"],
-      "yue_wiki": ["悠長假期_(ViuTV)"],
+      "zh_wiki": [
+        "悠長假期_(香港電視劇)"
+      ],
+      "yue_wiki": [
+        "悠長假期_(ViuTV)"
+      ],
       "news_query": "悠長假期 ViuTV",
       "yt_query": "悠長假期 ViuTV",
       "lihkg_query": "悠長假期",
-      "aliases": ["悠長假期", "悠长假期", "Long Vacation"]
+      "aliases": [
+        "悠長假期",
+        "悠长假期",
+        "Long Vacation"
+      ]
     },
     {
       "id": "high_quality_travel_viu",
@@ -148,12 +223,18 @@
       "category": "綜藝資訊",
       "is_long_running": false,
       "timeslot": "一至五 22:30",
-      "zh_wiki": ["高質旅行再包膠"],
-      "yue_wiki": ["高質旅行再包膠"],
+      "zh_wiki": [
+        "高質旅行再包膠"
+      ],
+      "yue_wiki": [
+        "高質旅行再包膠"
+      ],
       "news_query": "高質旅行再包膠",
       "yt_query": "高質旅行再包膠 ViuTV",
       "lihkg_query": "高質旅行再包膠",
-      "aliases": ["高質旅行再包膠"]
+      "aliases": [
+        "高質旅行再包膠"
+      ]
     },
     {
       "id": "talker_viu",
@@ -162,12 +243,18 @@
       "category": "綜藝資訊",
       "is_long_running": true,
       "timeslot": "一至五 23:00",
-      "zh_wiki": ["晚吹"],
-      "yue_wiki": ["晚吹"],
+      "zh_wiki": [
+        "晚吹"
+      ],
+      "yue_wiki": [
+        "晚吹"
+      ],
       "news_query": "晚吹 ViuTV",
       "yt_query": "晚吹 ViuTV",
       "lihkg_query": "晚吹",
-      "aliases": ["晚吹"]
+      "aliases": [
+        "晚吹"
+      ]
     },
     {
       "id": "chill_club_viu",
@@ -176,12 +263,19 @@
       "category": "綜藝資訊",
       "is_long_running": true,
       "timeslot": "週日 21:30",
-      "zh_wiki": ["Chill_Club"],
-      "yue_wiki": ["Chill_Club"],
+      "zh_wiki": [
+        "Chill_Club"
+      ],
+      "yue_wiki": [
+        "Chill_Club"
+      ],
       "news_query": "Chill Club ViuTV",
       "yt_query": "Chill Club ViuTV",
       "lihkg_query": "Chill Club",
-      "aliases": ["chill club", "chillclub"]
+      "aliases": [
+        "chill club",
+        "chillclub"
+      ]
     },
     {
       "id": "city_focus_hoy",
@@ -190,12 +284,18 @@
       "category": "綜藝資訊",
       "is_long_running": true,
       "timeslot": "一至五 20:00",
-      "zh_wiki": ["一線搜查"],
-      "yue_wiki": ["一線搜查"],
+      "zh_wiki": [
+        "一線搜查"
+      ],
+      "yue_wiki": [
+        "一線搜查"
+      ],
       "news_query": "一線搜查",
       "yt_query": "一線搜查 HOY",
       "lihkg_query": "一線搜查",
-      "aliases": ["一線搜查"]
+      "aliases": [
+        "一線搜查"
+      ]
     },
     {
       "id": "security_hoy",
@@ -204,12 +304,19 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "黃金時段",
-      "zh_wiki": ["你的保安李寶安"],
-      "yue_wiki": ["你的保安李寶安"],
+      "zh_wiki": [
+        "你的保安李寶安"
+      ],
+      "yue_wiki": [
+        "你的保安李寶安"
+      ],
       "news_query": "你的保安李寶安",
       "yt_query": "你的保安李寶安 HOY",
       "lihkg_query": "你的保安李寶安",
-      "aliases": ["你的保安李寶安", "李寶安"]
+      "aliases": [
+        "你的保安李寶安",
+        "李寶安"
+      ]
     },
     {
       "id": "housewife_killer_hoy",
@@ -218,12 +325,19 @@
       "category": "劇集",
       "is_long_running": false,
       "timeslot": "一至五 22:00",
-      "zh_wiki": ["殺手媽咪"],
-      "yue_wiki": ["殺手媽咪"],
+      "zh_wiki": [
+        "殺手媽咪"
+      ],
+      "yue_wiki": [
+        "殺手媽咪"
+      ],
       "news_query": "殺手媽咪",
       "yt_query": "殺手媽咪 HOY",
       "lihkg_query": "殺手媽咪",
-      "aliases": ["殺手媽咪", "杀手妈咪"]
+      "aliases": [
+        "殺手媽咪",
+        "杀手妈咪"
+      ]
     },
     {
       "id": "undercover_tour_hoy",
@@ -232,12 +346,39 @@
       "category": "綜藝資訊",
       "is_long_running": false,
       "timeslot": "週日 21:00",
-      "zh_wiki": ["臥底旅行團"],
-      "yue_wiki": ["臥底旅行團_6.0", "臥底旅行團"],
+      "zh_wiki": [
+        "臥底旅行團"
+      ],
+      "yue_wiki": [
+        "臥底旅行團_6.0",
+        "臥底旅行團"
+      ],
       "news_query": "臥底旅行團",
       "yt_query": "臥底旅行團",
       "lihkg_query": "臥底旅行團",
-      "aliases": ["臥底旅行團", "卧底旅行团"]
+      "aliases": [
+        "臥底旅行團",
+        "卧底旅行团"
+      ]
+    },
+    {
+      "id": "tv_rebirth_hoy",
+      "title": "電視大翻生",
+      "station": "HOY TV",
+      "category": "綜藝資訊",
+      "is_long_running": false,
+      "timeslot": "一至五 22:00",
+      "zh_wiki": [
+        "電視大翻生"
+      ],
+      "yue_wiki": [
+        "電視大翻生"
+      ],
+      "news_query": "\"電視大翻生\" HOY",
+      "yt_query": "電視大翻生 HOY",
+      "aliases": [
+        "電視大翻生"
+      ]
     }
   ]
 }
